@@ -134,6 +134,15 @@ public class ApplicationLoader extends Application {
                 .copyButtonText("复制错误信息")
                 .restartActivity(org.telegram.ui.LaunchActivity.class)
                 .apply();
+            // Nagram installs its own handler on the main thread in
+            // attachBaseContext, which shadows the default handler
+            // (CrashX). A main-thread startup crash therefore never
+            // reaches CrashX and the app just dies silently. Point the
+            // main thread at CrashX's handler so the report screen shows.
+            Thread.UncaughtExceptionHandler def = Thread.getDefaultUncaughtExceptionHandler();
+            if (def != null) {
+                Thread.currentThread().setUncaughtExceptionHandler(def);
+            }
         } catch (Throwable ignore) {
         }
     }
