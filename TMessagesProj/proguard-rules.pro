@@ -113,3 +113,6 @@
 -keep class com.sun.jna.** { *; }
 -keepclassmembers class * implements com.sun.jna.Library { *; }
 -keep class tw.nekomimi.nekogram.utils.TgWsBridge* { *; }
+
+# CrashX (in-app crash report screen, same as Han1meViewer)
+-keep class com.developer.crashx.** { *; }

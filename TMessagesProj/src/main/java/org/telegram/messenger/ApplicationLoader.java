@@ -108,49 +108,34 @@ public class ApplicationLoader extends Application {
             Log.e("nagram", "from " + thread.toString(), error);
             AnalyticsHelper.captureException(error);
         });
-        // TGBridge crash capture (diagnostic build only): release builds never
-        // enable BuildVars.LOGS_ENABLED, so a startup crash leaves no trace
-        // without adb. Write every uncaught exception to a file the user can
-        // pull from the Files app, then chain to the previous handler.
-        installCrashCaptureHandler();
     }
 
-    private void installCrashCaptureHandler() {
-        // NOTE: the main thread already has its own handler (set above in
-        // attachBaseContext); a thread-specific handler shadows the default
-        // handler, so a main-thread startup crash never reached the file
-        // writer. Install the file writer on BOTH the current thread and
-        // as the default handler, chaining to the previous ones.
-        final Thread.UncaughtExceptionHandler prevThread = Thread.currentThread().getUncaughtExceptionHandler();
-        final Thread.UncaughtExceptionHandler prevDefault = Thread.getDefaultUncaughtExceptionHandler();
-        Thread.UncaughtExceptionHandler handler = (thread, error) -> {
-            try {
-                java.io.File dir = new java.io.File(applicationContext.getExternalFilesDir(null), "crash");
-                dir.mkdirs();
-                java.io.File f = new java.io.File(dir, "crash-" + System.currentTimeMillis() + ".txt");
-                java.io.PrintWriter w = new java.io.PrintWriter(new java.io.FileWriter(f));
-                w.println("package=" + applicationContext.getPackageName());
-                try {
-                    android.content.pm.PackageInfo info = applicationContext.getPackageManager().getPackageInfo(applicationContext.getPackageName(), 0);
-                    w.println("versionName=" + info.versionName + " versionCode=" + info.versionCode);
-                } catch (Throwable ignore) {
-                }
-                w.println("device=" + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
-                w.println("android=" + android.os.Build.VERSION.SDK_INT + " abi=" + android.os.Build.CPU_ABI);
-                w.println("thread=" + thread);
-                error.printStackTrace(w);
-                w.close();
-            } catch (Throwable ignore) {
-            }
-            Thread.UncaughtExceptionHandler prev = thread == Thread.currentThread() ? prevThread : prevDefault;
-            if (prev != null) {
-                prev.uncaughtException(thread, error);
-            } else {
-                android.os.Process.killProcess(android.os.Process.myPid());
-            }
-        };
-        Thread.currentThread().setUncaughtExceptionHandler(handler);
-        Thread.setDefaultUncaughtExceptionHandler(handler);
+    /** Crash report screen (CrashX, same wording as Han1meViewer). */
+    private void initCrashX() {
+        try {
+            com.developer.crashx.config.CrashConfig.Builder.create()
+                .backgroundMode(com.developer.crashx.config.CrashConfig.BACKGROUND_MODE_SHOW_CUSTOM)
+                .enabled(true)
+                .includeDeviceInfo(true)
+                .showErrorDetails(true)
+                .showRestartButton(true)
+                .showCloseButton(true)
+                .showReportButton(true)
+                .showCopyButtonInDetails(true)
+                .logErrorOnRestart(true)
+                .trackActivities(true)
+                .minTimeBetweenCrashesMs(3000)
+                .errorTitle("出了点小问题…")
+                .errorMessage("程序遇到了意外状况，可能是太兴奋了\uD83E\uDD75\n请重新启动，或是回报给开发者～")
+                .restartButtonText("重新启动！")
+                .closeButtonText("先休息一下")
+                .detailsButtonText("看看哪里出错了")
+                .reportButtonText("回报错误")
+                .copyButtonText("复制错误信息")
+                .restartActivity(org.telegram.ui.LaunchActivity.class)
+                .apply();
+        } catch (Throwable ignore) {
+        }
     }
 
     public static ILocationServiceProvider getLocationServiceProvider() {
@@ -387,6 +372,12 @@ public class ApplicationLoader extends Application {
         }
 
         super.onCreate();
+
+        // Crash report UI (CrashX, same as Han1meViewer): when the app
+        // crashes, show an in-app crash report screen (details, restart,
+        // report, copy) instead of silently dying. The library also
+        // auto-initializes via its ContentProvider, this only customizes it.
+        initCrashX();
 
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
