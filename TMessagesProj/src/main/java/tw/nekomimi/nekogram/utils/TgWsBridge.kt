@@ -1,0 +1,262 @@
+package tw.nekomimi.nekogram.utils
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.util.Log
+import com.sun.jna.Library
+import com.sun.jna.Native
+import com.sun.jna.Pointer
+import org.telegram.messenger.ApplicationLoader
+import org.telegram.messenger.SharedConfig
+import org.telegram.utils.proxy.ProxySettings
+import tw.nekomimi.nekogram.NekoConfig
+import java.security.SecureRandom
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Built-in WS bridge (tg-ws-proxy principle, implemented as a Nagram module).
+ *
+ * Principle: Telegram traffic to DCs over raw TCP is RST/blocked by DPI on some
+ * mobile networks. The fix is a 1:1 transparent bridge: this module runs a local
+ * MTProto proxy on 127.0.0.1:1443, Nagram connects to it as its own MTProto
+ * proxy, and the proxy relays the MTProto bytes over WSS (looks like normal
+ * HTTPS) to the DC gateway (zws1-1.web.telegram.org / kws<dc>-1.web.telegram.org)
+ * or via Cloudflare. MTProto itself is unchanged.
+ *
+ * The bridging itself is done by the proven Rust cdylib (libtgwsproxy.so,
+ * same core as the standalone tg-ws-proxy app). This file only wires it into
+ * Nagram: JNA binding, secret persistence, start/stop, and auto-configuring
+ * Nagram's own proxy to point at the local bridge.
+ *
+ * NOTE: the prebuilt libtgwsproxy.so (Nov 2026) does NOT export
+ * SetFixedIpRange, so this module never calls it. The Rust default (empty
+ * fixed-IP range = resolve via DoH) is what we want anyway.
+ */
+object TgWsBridge {
+
+    private const val TAG = "TgWsBridge"
+
+    /** Local MTProto listener. */
+    const val BRIDGE_HOST = "127.0.0.1"
+    const val BRIDGE_PORT = 1443
+
+    /** WebSocket connection pool size (Rust clamps 2..16). */
+    const val POOL_SIZE = 4
+
+    private const val PREFS_NAME = "tgwsbridge"
+    private const val KEY_SECRET = "secret"
+
+    /** True once StartProxy has succeeded and the bridge is listening. */
+    val isRunning = AtomicBoolean(false)
+
+    // ------------------------------------------------------------------
+    // JNA binding to libtgwsproxy.so (do not add SetFixedIpRange: the
+    // prebuilt .so does not export it; see the class doc).
+    // ------------------------------------------------------------------
+
+    private interface TgWsBridgeLibrary : Library {
+        companion object {
+            val INSTANCE: TgWsBridgeLibrary by lazy {
+                Native.load("tgwsproxy", TgWsBridgeLibrary::class.java) as TgWsBridgeLibrary
+            }
+        }
+
+        fun StartProxy(host: String, port: Int, dcIps: String, secret: String, verbose: Int): Int
+        fun StopProxy(): Int
+        fun SetPoolSize(size: Int)
+        fun SetCfProxyCacheDir(cacheDir: String)
+        fun SetCfProxyConfig(enabled: Int, priority: Int, userDomain: String)
+        fun SetSecret(secret: String)
+        fun GetSecretWithPrefix(): Pointer?
+        fun GetStats(): Pointer?
+        fun FreeString(p: Pointer)
+    }
+
+    private fun lib(): TgWsBridgeLibrary = TgWsBridgeLibrary.INSTANCE
+
+    // ------------------------------------------------------------------
+    // Toggle state + secret
+    // ------------------------------------------------------------------
+
+    /** The settings toggle (NekoConfig.wsBridgeEnabled, default OFF). */
+    fun isEnabled(): Boolean {
+        return try {
+            NekoConfig.wsBridgeEnabled.Bool()
+        } catch (e: Throwable) {
+            Log.w(TAG, "isEnabled failed", e)
+            false
+        }
+    }
+
+    private fun prefs(context: Context): SharedPreferences {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
+    /**
+     * The 32-hex-char MTProto proxy secret, generated once and persisted.
+     * It is the same secret the local listener and Nagram's proxy entry use.
+     */
+    fun getOrCreateSecret(context: Context): String {
+        val p = prefs(context)
+        var secret = p.getString(KEY_SECRET, null)
+        if (secret.isNullOrEmpty() || secret.length != 32 || !secret.matches(Regex("[0-9a-f]{32}"))) {
+            val bytes = ByteArray(16)
+            SecureRandom().nextBytes(bytes)
+            secret = bytes.joinToString("") { "%02x".format(it) }
+            p.edit().putString(KEY_SECRET, secret).apply()
+        }
+        return secret
+    }
+
+    /** Full MTProto proxy secret as Telegram expects it ("dd" + 32 hex). */
+    fun getSecretWithPrefix(): String? {
+        return try {
+            val ptr = lib().GetSecretWithPrefix() ?: return null
+            val res = ptr.getString(0)
+            lib().FreeString(ptr)
+            res
+        } catch (e: Throwable) {
+            Log.w(TAG, "GetSecretWithPrefix failed", e)
+            null
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Native start / stop (called by TgWsBridgeService on a background thread)
+    // ------------------------------------------------------------------
+
+    /**
+     * Configure the native proxy and start the local listener.
+     * @return 0 on success, StartProxy error code otherwise (-1 already
+     * running, -3 bind failed).
+     */
+    fun startNative(context: Context): Int {
+        val secret = getOrCreateSecret(context)
+        return try {
+            lib().SetPoolSize(POOL_SIZE)
+            lib().SetCfProxyCacheDir(context.cacheDir.absolutePath)
+            // CF proxy enabled, built-in domain pool (empty userDomain),
+            // no fixed IP range (empty = DoH).
+            lib().SetCfProxyConfig(1, 1, "")
+            lib().SetSecret(secret)
+            val result = lib().StartProxy(BRIDGE_HOST, BRIDGE_PORT, "", secret, 0)
+            if (result == 0 || result == -1) {
+                isRunning.set(true)
+                ensureProxyConfigured(context)
+                0
+            } else {
+                Log.w(TAG, "StartProxy returned $result")
+                result
+            }
+        } catch (e: Throwable) {
+            Log.e(TAG, "startNative failed", e)
+            -99
+        }
+    }
+
+    /** Stop the native listener and, if the bridge proxy is current, turn the proxy off. */
+    fun stopNative(context: Context) {
+        try {
+            lib().StopProxy()
+        } catch (e: Throwable) {
+            Log.w(TAG, "StopProxy failed", e)
+        } finally {
+            isRunning.set(false)
+            disableProxyIfBridge()
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Nagram proxy auto-configuration
+    // ------------------------------------------------------------------
+
+    /** True if this ProxyInfo is the local WS bridge entry. */
+    fun isBridgeProxy(info: SharedConfig.ProxyInfo?): Boolean {
+        if (info == null) return false
+        val s = info.settings
+        return s.type == ProxySettings.Type.MTPROTO &&
+            s.address == BRIDGE_HOST &&
+            s.port == BRIDGE_PORT
+    }
+
+    /**
+     * Add the bridge as an MTProto proxy entry (deduped by SharedConfig) and
+     * make it the current proxy, which also enables the proxy. No-ops if the
+     * secret cannot be read.
+     */
+    fun ensureProxyConfigured(context: Context) {
+        try {
+            val secretWithPrefix = getSecretWithPrefix() ?: return
+            val settings = ProxySettings.builder()
+                .setAddress(BRIDGE_HOST)
+                .setPort(BRIDGE_PORT)
+                .setUser("")
+                .setPassword("")
+                .setSecret(secretWithPrefix)
+                .setType(ProxySettings.Type.MTPROTO)
+                .build()
+            val info = SharedConfig.addProxy(SharedConfig.ProxyInfo(settings))
+            SharedConfig.setCurrentProxy(info)
+        } catch (e: Throwable) {
+            Log.w(TAG, "ensureProxyConfigured failed", e)
+        }
+    }
+
+    /**
+     * Turn the proxy off, but ONLY if the current proxy is the bridge one.
+     * A user-configured proxy is never clobbered.
+     */
+    fun disableProxyIfBridge() {
+        try {
+            if (isBridgeProxy(SharedConfig.currentProxy)) {
+                SharedConfig.setProxyEnable(false)
+            }
+        } catch (e: Throwable) {
+            Log.w(TAG, "disableProxyIfBridge failed", e)
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Toggle / lifecycle entry points
+    // ------------------------------------------------------------------
+
+    /** Called by the settings toggle. Starts/stops the foreground service. */
+    fun setEnabled(context: Context, enabled: Boolean) {
+        try {
+            if (enabled) {
+                TgWsBridgeService.start(context)
+            } else {
+                TgWsBridgeService.stop(context)
+            }
+        } catch (e: Throwable) {
+            Log.w(TAG, "setEnabled failed", e)
+        }
+    }
+
+    /**
+     * Called on app start (ApplicationLoader.postInitApplication) and on boot.
+     * If the toggle is on but the bridge is not running, start the service.
+     * Never throws.
+     */
+    fun syncState(context: Context) {
+        try {
+            if (isEnabled() && !isRunning.get()) {
+                TgWsBridgeService.start(context)
+            }
+        } catch (e: Throwable) {
+            Log.w(TAG, "syncState failed", e)
+        }
+    }
+
+    /** Optional stats string from the native core ("up=.. down=.. active=.."), or null. */
+    fun getStats(): String? {
+        return try {
+            val ptr = lib().GetStats() ?: return null
+            val res = ptr.getString(0)
+            lib().FreeString(ptr)
+            res
+        } catch (e: Throwable) {
+            null
+        }
+    }
+}

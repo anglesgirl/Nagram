@@ -120,6 +120,17 @@
     <string name="HideTimeForSticker">Hide time for stickers</string>
     <string name="hideGroupSticker">Hide group sticker</string>
     <string name="useSystemDNS">Use system DNS</string>
+    <string name="wsBridgeEnabled">Built-in WS bridge</string>
+    <string name="wsBridgeEnabledAbout">Run a local MTProto proxy and route Telegram through a WebSocket bridge (Cloudflare) to bypass network blocking. No separate app needed.</string>
+    <string name="wsBridgeChannelName">WS bridge</string>
+    <string name="wsBridgeChannelDesc">Shows the built-in WS bridge status</string>
+    <string name="wsBridgeNotificationTitle">WS bridge</string>
+    <string name="wsBridgeNotificationRunning">Running on 127.0.0.1:1443</string>
+    <string name="wsBridgeNotificationStarting">Starting WS bridge…</string>
+    <string name="wsBridgeNotificationStopping">Stopping WS bridge…</string>
+    <string name="wsBridgeNotificationStartFailed">WS bridge failed to start</string>
+    <string name="wsBridgeNotificationPortBusy">Port 1443 is busy, WS bridge cannot start</string>
+    <string name="wsBridgeNotificationStop">Stop</string>
     <string name="customDoH">Custom DoH</string>
     <string name="customGroupVoipAudioBitrate">Group VoIP Audio Bitrate</string>
     <string name="maxRecentStickerCount">Max recent stickers</string>

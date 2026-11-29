@@ -229,6 +229,13 @@ public class ApplicationLoader extends Application {
         SharedPrefsHelper.init(applicationContext);
         UserConfig.getInstance(0).loadConfig();
 
+        // Built-in WS bridge: restart the local bridge if the toggle is on
+        // (e.g. after an app update or force-stop). Never throws.
+        try {
+            tw.nekomimi.nekogram.utils.TgWsBridge.syncState(applicationContext);
+        } catch (Throwable ignore) {
+        }
+
         try {
             connectivityManager = (ConnectivityManager) ApplicationLoader.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE);
             BroadcastReceiver networkStateReceiver = new BroadcastReceiver() {

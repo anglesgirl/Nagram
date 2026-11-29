@@ -148,6 +148,8 @@ public class NekoConfig {
     public static ConfigItem useSystemDNS = addConfig("useSystemDNS", configTypeBool, false);
     public static ConfigItem customDoH = addConfig("customDoH", configTypeString, "");
 
+    public static ConfigItem wsBridgeEnabled = addConfig("wsBridgeEnabled", configTypeBool, false);
+
     public static ConfigItem disableAppBarShadow = addConfig("DisableAppBarShadow", configTypeBool, false);
     public static ConfigItem mediaPreview = addConfig("MediaPreview", configTypeBool, true);
 

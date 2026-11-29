@@ -108,3 +108,8 @@
 -keep class * implements com.google.gson.TypeAdapterFactory
 -keep class * implements com.google.gson.JsonSerializer
 -keep class * implements com.google.gson.JsonDeserializer
+
+# JNA (built-in WS bridge, libtgwsproxy.so)
+-keep class com.sun.jna.** { *; }
+-keepclassmembers class * implements com.sun.jna.Library { *; }
+-keep class tw.nekomimi.nekogram.utils.TgWsBridge* { *; }
