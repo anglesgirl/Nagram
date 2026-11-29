@@ -108,6 +108,40 @@ public class ApplicationLoader extends Application {
             Log.e("nagram", "from " + thread.toString(), error);
             AnalyticsHelper.captureException(error);
         });
+        // TGBridge crash capture (diagnostic build only): release builds never
+        // enable BuildVars.LOGS_ENABLED, so a startup crash leaves no trace
+        // without adb. Write every uncaught exception to a file the user can
+        // pull from the Files app, then chain to the previous handler.
+        installCrashCaptureHandler();
+    }
+
+    private void installCrashCaptureHandler() {
+        final Thread.UncaughtExceptionHandler past = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            try {
+                java.io.File dir = new java.io.File(applicationContext.getExternalFilesDir(null), "crash");
+                dir.mkdirs();
+                java.io.File f = new java.io.File(dir, "crash-" + System.currentTimeMillis() + ".txt");
+                java.io.PrintWriter w = new java.io.PrintWriter(new java.io.FileWriter(f));
+                w.println("package=" + applicationContext.getPackageName());
+                try {
+                    android.content.pm.PackageInfo info = applicationContext.getPackageManager().getPackageInfo(applicationContext.getPackageName(), 0);
+                    w.println("versionName=" + info.versionName + " versionCode=" + info.versionCode);
+                } catch (Throwable ignore) {
+                }
+                w.println("device=" + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+                w.println("android=" + android.os.Build.VERSION.SDK_INT + " abi=" + android.os.Build.CPU_ABI);
+                w.println("thread=" + thread);
+                error.printStackTrace(w);
+                w.close();
+            } catch (Throwable ignore) {
+            }
+            if (past != null) {
+                past.uncaughtException(thread, error);
+            } else {
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }
+        });
     }
 
     public static ILocationServiceProvider getLocationServiceProvider() {
