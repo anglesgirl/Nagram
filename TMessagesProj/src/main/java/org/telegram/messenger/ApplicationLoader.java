@@ -116,8 +116,14 @@ public class ApplicationLoader extends Application {
     }
 
     private void installCrashCaptureHandler() {
-        final Thread.UncaughtExceptionHandler past = Thread.getDefaultUncaughtExceptionHandler();
-        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+        // NOTE: the main thread already has its own handler (set above in
+        // attachBaseContext); a thread-specific handler shadows the default
+        // handler, so a main-thread startup crash never reached the file
+        // writer. Install the file writer on BOTH the current thread and
+        // as the default handler, chaining to the previous ones.
+        final Thread.UncaughtExceptionHandler prevThread = Thread.currentThread().getUncaughtExceptionHandler();
+        final Thread.UncaughtExceptionHandler prevDefault = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.UncaughtExceptionHandler handler = (thread, error) -> {
             try {
                 java.io.File dir = new java.io.File(applicationContext.getExternalFilesDir(null), "crash");
                 dir.mkdirs();
@@ -136,12 +142,15 @@ public class ApplicationLoader extends Application {
                 w.close();
             } catch (Throwable ignore) {
             }
-            if (past != null) {
-                past.uncaughtException(thread, error);
+            Thread.UncaughtExceptionHandler prev = thread == Thread.currentThread() ? prevThread : prevDefault;
+            if (prev != null) {
+                prev.uncaughtException(thread, error);
             } else {
                 android.os.Process.killProcess(android.os.Process.myPid());
             }
-        });
+        };
+        Thread.currentThread().setUncaughtExceptionHandler(handler);
+        Thread.setDefaultUncaughtExceptionHandler(handler);
     }
 
     public static ILocationServiceProvider getLocationServiceProvider() {
