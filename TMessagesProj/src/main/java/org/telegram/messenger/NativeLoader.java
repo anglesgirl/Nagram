@@ -51,39 +51,22 @@ public class NativeLoader {
             return;
         }
 
-        // Diagnostic: log the native library dir and load attempts to logcat
-        // unconditionally (FileLog is silent in release builds). Remove after
-        // the launch crash is fixed.
-        try {
-            android.util.Log.e("NativeLoader", "nativeLibraryDir=" + context.getApplicationInfo().nativeLibraryDir + " sourceDir=" + context.getApplicationInfo().sourceDir + " dataDir=" + context.getApplicationInfo().dataDir + " abi=" + Build.CPU_ABI);
-            java.io.File libDir = new java.io.File(context.getApplicationInfo().nativeLibraryDir);
-            android.util.Log.e("NativeLoader", "libDir exists=" + libDir.exists() + " isDir=" + libDir.isDirectory() + " list=" + java.util.Arrays.toString(libDir.list()));
-        } catch (Throwable t) {
-            android.util.Log.e("NativeLoader", "diag failed", t);
-        }
-
         try {
             System.loadLibrary(LIB_NAME);
             nativeLoaded = true;
-            android.util.Log.e("NativeLoader", "System.loadLibrary OK: " + LIB_NAME);
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d("loaded normal lib");
             }
             return;
         } catch (Error e) {
-            android.util.Log.e("NativeLoader", "System.loadLibrary failed: " + LIB_NAME, e);
             FileLog.e(e);
         }
 
         try {
-            String extPath = FileUtil.extLib(LIB_NAME).getPath();
-            android.util.Log.e("NativeLoader", "extLib path=" + extPath);
-            System.loadLibrary(extPath);
-            android.util.Log.e("NativeLoader", "extLib load OK: " + extPath);
+            System.load(FileUtil.extLib(LIB_NAME).getPath());
             FileLog.d("loaded extracted lib");
             nativeLoaded = true;
         } catch (Error e) {
-            android.util.Log.e("NativeLoader", "extLib load failed", e);
             FileLog.e(e);
             log.append("184: ").append(e).append("\n");
         }
