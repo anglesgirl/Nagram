@@ -347,10 +347,16 @@ dependencies {
     // artifact declares minCompileSdk=37 but the project compiles against
     // 36, and the library only uses old Android APIs (verified by
     // inspecting its bytecode — no API 36/37 calls), so the metadata was
-    // patched to minCompileSdk=36. Its runtime deps (appcompat,
-    // recyclerview, material) are already in the app; kotlin-stdlib is
-    // already present via the Kotlin plugin.
+    // patched to minCompileSdk=36. Its runtime deps are declared
+    // explicitly because a file dependency has no transitive resolution:
+    // cardview (the crash screen layout is a CardView), appcompat
+    // (DefaultErrorActivity), recyclerview/material (POM runtime deps).
+    // kotlin-stdlib is already present via the Kotlin plugin.
     implementation files('libs/crashx-7.0.1.aar')
+    implementation "androidx.cardview:cardview:1.0.0"
+    implementation "androidx.appcompat:appcompat:1.7.1"
+    implementation "androidx.recyclerview:recyclerview:1.4.0"
+    implementation "com.google.android.material:material:1.14.0"
     implementation 'com.google.android.gms:play-services-maps:18.1.0'
     implementation 'com.google.android.gms:play-services-auth:20.4.0'
     implementation 'com.google.android.gms:play-services-vision:20.1.3'
