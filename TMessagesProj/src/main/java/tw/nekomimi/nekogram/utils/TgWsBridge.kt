@@ -221,6 +221,7 @@ object TgWsBridge {
     // ------------------------------------------------------------------
 
     /** Called by the settings toggle. Starts/stops the foreground service. */
+    @JvmStatic
     fun setEnabled(context: Context, enabled: Boolean) {
         try {
             if (enabled) {
@@ -238,6 +239,7 @@ object TgWsBridge {
      * If the toggle is on but the bridge is not running, start the service.
      * Never throws.
      */
+    @JvmStatic
     fun syncState(context: Context) {
         try {
             if (isEnabled() && !isRunning.get()) {
