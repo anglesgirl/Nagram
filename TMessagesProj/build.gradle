@@ -343,7 +343,14 @@ dependencies {
     compileOnly 'org.checkerframework:checker-compat-qual:2.5.0'
     implementation "com.google.firebase:firebase-messaging:$fcmVersion"
     implementation "com.google.firebase:firebase-crashlytics:$crashlyticsVersion"
-    implementation "io.github.tutorialsandroid:crashx:7.0.1"
+    // CrashX 7.0.1 is vendored locally (libs/crashx-7.0.1.aar): the Maven
+    // artifact declares minCompileSdk=37 but the project compiles against
+    // 36, and the library only uses old Android APIs (verified by
+    // inspecting its bytecode — no API 36/37 calls), so the metadata was
+    // patched to minCompileSdk=36. Its runtime deps (appcompat,
+    // recyclerview, material) are already in the app; kotlin-stdlib is
+    // already present via the Kotlin plugin.
+    implementation files('libs/crashx-7.0.1.aar')
     implementation 'com.google.android.gms:play-services-maps:18.1.0'
     implementation 'com.google.android.gms:play-services-auth:20.4.0'
     implementation 'com.google.android.gms:play-services-vision:20.1.3'
