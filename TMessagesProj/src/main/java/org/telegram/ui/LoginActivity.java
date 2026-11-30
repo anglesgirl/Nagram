@@ -235,6 +235,7 @@ import tw.nekomimi.nekogram.ui.BottomBuilder;
 import tw.nekomimi.nekogram.ui.EditTextAutoFill;
 import tw.nekomimi.nekogram.utils.AlertUtil;
 import tw.nekomimi.nekogram.utils.ProxyUtil;
+import tw.nekomimi.nekogram.utils.TgWsBridge;
 
 @SuppressLint("HardwareIds")
 public class LoginActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
@@ -2087,6 +2088,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         private ImageView chevronRight;
         private CheckBoxCell syncContactsBox;
         private CheckBoxCell testBackendCheckBox;
+        private CheckBoxCell wsBridgeCheckBox;
 
         @CountryState
         private int countryState = COUNTRY_STATE_NOT_SET_OR_VALID;
@@ -2616,6 +2618,26 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                     loadCountries();
                 });
                 testBackendCheckBox.setVisibility(GONE);
+            }
+
+            // Built-in WS bridge toggle, visible before login: the bridge is
+            // needed to reach Telegram when the direct connection is blocked,
+            // but the Settings toggle is only reachable after login.
+            if (activityMode == MODE_LOGIN) {
+                wsBridgeCheckBox = new CheckBoxCell(context, 2);
+                wsBridgeCheckBox.setText(getString("wsBridgeEnabled", R.string.wsBridgeEnabled), "", NekoConfig.wsBridgeEnabled.Bool(), false);
+                addView(wsBridgeCheckBox, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.TOP, 16, 0, 16 + (LocaleController.isRTL && AndroidUtilities.isSmallScreen() ? 56 : 0), 0));
+                bottomMargin -= 24;
+                wsBridgeCheckBox.setOnClickListener(v -> {
+                    if (getParentActivity() == null) {
+                        return;
+                    }
+                    CheckBoxCell cell = (CheckBoxCell) v;
+                    boolean enabled = NekoConfig.wsBridgeEnabled.toggleConfigBool();
+                    cell.setChecked(enabled, true);
+                    TgWsBridge.setEnabled(getParentActivity(), enabled);
+                    BulletinFactory.of(slideViewsContainer, null).createSimpleBulletin(enabled ? R.raw.contacts_sync_on : R.raw.contacts_sync_off, getString("wsBridgeEnabled", R.string.wsBridgeEnabled) + (enabled ? " ON" : " OFF")).show();
+                });
             }
 
             if (bottomMargin > 0 && !AndroidUtilities.isSmallScreen()) {
