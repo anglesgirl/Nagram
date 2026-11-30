@@ -234,7 +234,13 @@ android {
 
     androidResources {
         noCompress += "pack"
-        localeFilters += ["zz"]
+        // "zz" is the pseudo-locale for the in-app translation editor. The
+        // Chinese locales must be listed too, otherwise aapt strips all
+        // values-zh-* resources from the release APK and every Neko-only
+        // string (e.g. the WS bridge options) falls back to English, even
+        // though the UI language is Chinese (that comes from the downloaded
+        // language pack, which does not contain Neko strings).
+        localeFilters += ["zz", "zh-rCN", "zh-rHK", "zh-rTW"]
     }
 
     signingConfigs {
