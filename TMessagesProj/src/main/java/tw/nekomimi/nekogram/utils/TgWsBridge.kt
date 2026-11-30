@@ -336,10 +336,22 @@ object TgWsBridge {
             val domainField = org.telegram.ui.Components.EditTextBoldCursor(context)
             domainField.setHintTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteHintText))
             domainField.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlackText))
-            domainField.hint = ""
+            domainField.hint = "留空用内置域名"
             domainField.setText(customDomain())
             domainField.setSingleLine(true)
             domainField.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            // 输入框没底色就是一片白，空着时根本看不出是个框（用户报“分不清位置”）。
+            // 给圆角灰底 + 内边距，空着也能一眼看出是输入框。
+            domainField.background = org.telegram.ui.ActionBar.Theme.createRoundRectDrawable(
+                org.telegram.messenger.AndroidUtilities.dp(8f),
+                org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundGray)
+            )
+            domainField.setPadding(
+                org.telegram.messenger.AndroidUtilities.dp(12f),
+                org.telegram.messenger.AndroidUtilities.dp(10f),
+                org.telegram.messenger.AndroidUtilities.dp(12f),
+                org.telegram.messenger.AndroidUtilities.dp(10f)
+            )
             layout.addView(
                 domainField,
                 org.telegram.ui.Components.LayoutHelper.createLinear(
@@ -367,6 +379,17 @@ object TgWsBridge {
             ipField.setText(fixedIpRange())
             ipField.setSingleLine(true)
             ipField.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            // 同上：没底色时 172.67.201.55 看着像普通文字，分不清是输入框。
+            ipField.background = org.telegram.ui.ActionBar.Theme.createRoundRectDrawable(
+                org.telegram.messenger.AndroidUtilities.dp(8f),
+                org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundGray)
+            )
+            ipField.setPadding(
+                org.telegram.messenger.AndroidUtilities.dp(12f),
+                org.telegram.messenger.AndroidUtilities.dp(10f),
+                org.telegram.messenger.AndroidUtilities.dp(12f),
+                org.telegram.messenger.AndroidUtilities.dp(10f)
+            )
             layout.addView(
                 ipField,
                 org.telegram.ui.Components.LayoutHelper.createLinear(
