@@ -204,30 +204,50 @@ class TgWsBridgeService : Service() {
     private fun stopBridge() {
         if (stopInProgress) return
         stopInProgress = true
-        serviceScope.launch {
-            updateNotification(
-                LocaleController.getString("wsBridgeNotificationStopping")
-            )
-            Thread({
+        // Stop the native proxy on a background thread. Do NOT wait for it:
+        // the service must relinquish foreground state immediately, or
+        // Android 15+ kills the app with
+        // ForegroundServiceDidNotStopInTimeException (a dataSync FGS gets
+        // 6 h, then the system stops it and expects a prompt stop).
+        Thread({
+            try {
+                TgWsBridge.stopNative(this@TgWsBridgeService)
+            } catch (e: Exception) {
+                Log.w(TAG, "stopNative failed", e)
+            }
+        }, "TgWsBridgeStop").apply {
+            isDaemon = true
+            start()
+        }
+        updateNotification(
+            LocaleController.getString("wsBridgeNotificationStopping")
+        )
+        releaseWakeLock()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
+        stopSelf()
+    }
+
+    /**
+     * Android 15+ stops a dataSync foreground service after 6 h. Stop
+     * promptly (the crash above), then restart the bridge if the toggle is
+     * still on: a fresh start resets the 6-hour clock.
+     */
+    override fun onTimeout(startId: Int) {
+        Log.i(TAG, "FGS timeout (6 h dataSync limit), stopping and restarting bridge")
+        stopBridge()
+        if (TgWsBridge.isEnabled()) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 try {
-                    TgWsBridge.stopNative(this@TgWsBridgeService)
-                } catch (e: Exception) {
-                    Log.w(TAG, "stopNative failed", e)
+                    TgWsBridgeService.start(applicationContext)
+                } catch (e: Throwable) {
+                    Log.w(TAG, "bridge restart after timeout failed", e)
                 }
-            }, "TgWsBridgeStop").apply {
-                isDaemon = true
-                start()
-            }
-            // Give the native stop a moment, then tear down the service.
-            delay(1500)
-            releaseWakeLock()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                stopForeground(STOP_FOREGROUND_REMOVE)
-            } else {
-                @Suppress("DEPRECATION")
-                stopForeground(true)
-            }
-            stopSelf()
+            }, 1000)
         }
     }
 
