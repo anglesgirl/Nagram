@@ -122,6 +122,11 @@
     <string name="useSystemDNS">Use system DNS</string>
     <string name="wsBridgeEnabled">Built-in WS bridge</string>
     <string name="wsBridgeEnabledAbout">Run a local MTProto proxy and route Telegram through a WebSocket bridge (Cloudflare) to bypass network blocking. No separate app needed.</string>
+    <string name="wsBridgeCfEnabled">CloudFlare CDN</string>
+    <string name="wsBridgeCustomDomain">Custom Cloudflare domain</string>
+    <string name="wsBridgeCustomDomainAbout">Optional. When set, the bridge connects through this domain instead of the built-in pool. Leave empty to use the built-in domains.</string>
+    <string name="wsBridgeFixedIpRange">Fixed IP range</string>
+    <string name="wsBridgeFixedIpRangeAbout">Optional. Example: 172.67.201.55 or 104.16.0.1-104.20.255.255. Multiple ranges separated by commas. When set, the bridge skips DoH and tries these IPs in order. Leave empty to resolve via DoH.</string>
     <string name="wsBridgeChannelName">WS bridge</string>
     <string name="wsBridgeChannelDesc">Shows the built-in WS bridge status</string>
     <string name="wsBridgeNotificationTitle">WS bridge</string>

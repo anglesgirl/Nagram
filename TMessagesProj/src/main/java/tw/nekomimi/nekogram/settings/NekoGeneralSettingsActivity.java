@@ -148,6 +148,9 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     private final AbstractConfigCell useSystemDNSRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.useSystemDNS));
     private final AbstractConfigCell disableProxyWhenVpnEnabledRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableProxyWhenVpnEnabled()));
     private final AbstractConfigCell wsBridgeRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.wsBridgeEnabled, LocaleController.getString("wsBridgeEnabledAbout")));
+    private final AbstractConfigCell wsBridgeCfRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.wsBridgeCfEnabled));
+    private final AbstractConfigCell wsBridgeCustomDomainRow = cellGroup.appendCell(new ConfigCellTextInput(null, NekoConfig.wsBridgeCustomDomain, "", null));
+    private final AbstractConfigCell wsBridgeFixedIpRangeRow = cellGroup.appendCell(new ConfigCellTextInput(null, NekoConfig.wsBridgeFixedIpRange, "172.67.201.55", null));
     private final AbstractConfigCell customDoHRow = cellGroup.appendCell(new ConfigCellTextInput(null, NekoConfig.customDoH, "https://1.0.0.1/dns-query", null));
 //    private final AbstractConfigCell customPublicProxyIPRow = cellGroup.appendCell(new ConfigCellTextDetail(NekoConfig.customPublicProxyIP, (view, position) -> {
 //        customDialog_BottomInputString(position, NekoConfig.customPublicProxyIP, LocaleController.getString("customPublicProxyIPNotice"), "IP");
@@ -514,6 +517,8 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
                 }
             } else if (key.equals(NekoConfig.wsBridgeEnabled.getKey())) {
                 TgWsBridge.setEnabled(getParentActivity(), (boolean) newValue);
+            } else if (key.equals(NekoConfig.wsBridgeCfEnabled.getKey()) || key.equals(NekoConfig.wsBridgeCustomDomain.getKey()) || key.equals(NekoConfig.wsBridgeFixedIpRange.getKey())) {
+                TgWsBridge.restartIfRunning(getParentActivity());
             } else if (key.equals(NaConfig.INSTANCE.getDisableCommunityChatGrouping().getKey())) {
                 for (int a : SharedConfig.activeAccounts) {
                     if (UserConfig.getInstance(a).isClientActivated()) {

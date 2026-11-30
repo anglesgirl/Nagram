@@ -28,9 +28,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Nagram: JNA binding, secret persistence, start/stop, and auto-configuring
  * Nagram's own proxy to point at the local bridge.
  *
- * NOTE: the prebuilt libtgwsproxy.so (Nov 2026) does NOT export
- * SetFixedIpRange, so this module never calls it. The Rust default (empty
- * fixed-IP range = resolve via DoH) is what we want anyway.
+ * Proxy options (NekoConfig, edited in NekoX Settings > General > Connection):
+ * wsBridgeCfEnabled (default ON), wsBridgeCustomDomain (empty = built-in
+ * pool), wsBridgeFixedIpRange (empty = resolve via DoH). Changing them
+ * while the bridge runs restarts it so the native core picks them up.
  */
 object TgWsBridge {
 
@@ -50,8 +51,9 @@ object TgWsBridge {
     val isRunning = AtomicBoolean(false)
 
     // ------------------------------------------------------------------
-    // JNA binding to libtgwsproxy.so (do not add SetFixedIpRange: the
-    // prebuilt .so does not export it; see the class doc).
+    // JNA binding to libtgwsproxy.so. The .so must be built from the
+    // current Rust source (SetFixedIpRange was added after the Nov 2026
+    // prebuilt .so); all functions below are exported by it.
     // ------------------------------------------------------------------
 
     private interface TgWsBridgeLibrary : Library {
@@ -66,6 +68,7 @@ object TgWsBridge {
         fun SetPoolSize(size: Int)
         fun SetCfProxyCacheDir(cacheDir: String)
         fun SetCfProxyConfig(enabled: Int, priority: Int, userDomain: String)
+        fun SetFixedIpRange(range: String)
         fun SetSecret(secret: String)
         fun GetSecretWithPrefix(): Pointer?
         fun GetStats(): Pointer?
@@ -125,6 +128,37 @@ object TgWsBridge {
     // Native start / stop (called by TgWsBridgeService on a background thread)
     // ------------------------------------------------------------------
 
+    // ------------------------------------------------------------------
+    // Proxy options (NekoConfig)
+    // ------------------------------------------------------------------
+
+    /** CloudFlare CDN on/off (default ON). */
+    fun isCfEnabled(): Boolean {
+        return try {
+            NekoConfig.wsBridgeCfEnabled.Bool()
+        } catch (e: Throwable) {
+            true
+        }
+    }
+
+    /** Custom Cloudflare domain, "" = built-in pool. */
+    fun customDomain(): String {
+        return try {
+            NekoConfig.wsBridgeCustomDomain.String().trim()
+        } catch (e: Throwable) {
+            ""
+        }
+    }
+
+    /** Fixed IP range, "" = resolve via DoH. */
+    fun fixedIpRange(): String {
+        return try {
+            NekoConfig.wsBridgeFixedIpRange.String().trim()
+        } catch (e: Throwable) {
+            ""
+        }
+    }
+
     /**
      * Configure the native proxy and start the local listener.
      * @return 0 on success, StartProxy error code otherwise (-1 already
@@ -135,9 +169,11 @@ object TgWsBridge {
         return try {
             lib().SetPoolSize(POOL_SIZE)
             lib().SetCfProxyCacheDir(context.cacheDir.absolutePath)
-            // CF proxy enabled, built-in domain pool (empty userDomain),
-            // no fixed IP range (empty = DoH).
-            lib().SetCfProxyConfig(1, 1, "")
+            // CF on/off + custom domain (empty = built-in pool), then the
+            // fixed IP range (empty = DoH). Both take effect for new
+            // connections; a restart applies them cleanly.
+            lib().SetCfProxyConfig(if (isCfEnabled()) 1 else 0, 1, customDomain())
+            lib().SetFixedIpRange(fixedIpRange())
             lib().SetSecret(secret)
             val result = lib().StartProxy(BRIDGE_HOST, BRIDGE_PORT, "", secret, 0)
             if (result == 0 || result == -1) {
@@ -231,6 +267,23 @@ object TgWsBridge {
             }
         } catch (e: Throwable) {
             Log.w(TAG, "setEnabled failed", e)
+        }
+    }
+
+    /**
+     * Called when a bridge option (CF toggle, custom domain, fixed IP range)
+     * changes. If the bridge is running, restart it so the native core
+     * picks the new values up; if it is off, nothing to do.
+     */
+    @JvmStatic
+    fun restartIfRunning(context: Context) {
+        try {
+            if (isEnabled() && isRunning.get()) {
+                TgWsBridgeService.stop(context)
+                TgWsBridgeService.start(context)
+            }
+        } catch (e: Throwable) {
+            Log.w(TAG, "restartIfRunning failed", e)
         }
     }
 

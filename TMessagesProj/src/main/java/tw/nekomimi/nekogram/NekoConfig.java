@@ -149,6 +149,9 @@ public class NekoConfig {
     public static ConfigItem customDoH = addConfig("customDoH", configTypeString, "");
 
     public static ConfigItem wsBridgeEnabled = addConfig("wsBridgeEnabled", configTypeBool, false);
+    public static ConfigItem wsBridgeCfEnabled = addConfig("wsBridgeCfEnabled", configTypeBool, true);
+    public static ConfigItem wsBridgeCustomDomain = addConfig("wsBridgeCustomDomain", configTypeString, "");
+    public static ConfigItem wsBridgeFixedIpRange = addConfig("wsBridgeFixedIpRange", configTypeString, "");
 
     public static ConfigItem disableAppBarShadow = addConfig("DisableAppBarShadow", configTypeBool, false);
     public static ConfigItem mediaPreview = addConfig("MediaPreview", configTypeBool, true);
