@@ -236,4 +236,12 @@
     <string name="InvalidPassQr">无效的通行密钥二维码</string>
     <string name="PassQRPasswordTooShort">密码至少需要 8 个字符</string>
     <string name="PassQRPasswordWarning">安全警告：此密码是保护您密钥的唯一防线。弱密码可被离线破解，请混合使用大写字母、小写字母、数字和符号。</string>
+    <string name="wsBridgeEnabled">内置 WS 桥接</string>
+    <string name="wsBridgeEnabledAbout">在本地运行 MTProto 代理，通过 WebSocket 桥接（Cloudflare）绕过网络封锁，无需单独的 App。</string>
+    <string name="wsBridgeCfEnabled">CloudFlare CDN</string>
+    <string name="wsBridgeCustomDomain">自定义 Cloudflare 域名</string>
+    <string name="wsBridgeCustomDomainAbout">可选。填写后桥接走这个域名，不用内置域名池。留空用内置域名。</string>
+    <string name="wsBridgeFixedIpRange">固定 IP 范围</string>
+    <string name="wsBridgeFixedIpRangeAbout">可选。例如：172.67.201.55 或 104.16.0.1-104.20.255.255，多个范围用逗号分隔。填写后跳过 DoH、按顺序尝试这些 IP。留空走 DoH 解析。</string>
+    <string name="wsBridgeOptions">WS 桥接选项</string>
 </resources>

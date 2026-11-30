@@ -288,6 +288,111 @@ object TgWsBridge {
     }
 
     /**
+     * Options dialog (CF toggle, custom domain, fixed IP range), shared by
+     * the login page and the proxy settings screen. Saves to NekoConfig
+     * and restarts the bridge if it runs.
+     */
+    @JvmStatic
+    fun showOptionsDialog(context: Context) {
+        try {
+            val layout = android.widget.LinearLayout(context)
+            layout.orientation = android.widget.LinearLayout.VERTICAL
+            layout.setPadding(
+                org.telegram.messenger.AndroidUtilities.dp(24f),
+                org.telegram.messenger.AndroidUtilities.dp(8f),
+                org.telegram.messenger.AndroidUtilities.dp(24f),
+                0
+            )
+
+            val cfCell = org.telegram.ui.Cells.CheckBoxCell(context, 2)
+            cfCell.setText(
+                org.telegram.messenger.LocaleController.getString("wsBridgeCfEnabled", org.telegram.messenger.R.string.wsBridgeCfEnabled),
+                "", isCfEnabled(), false
+            )
+            layout.addView(
+                cfCell,
+                org.telegram.ui.Components.LayoutHelper.createLinear(
+                    org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
+                    org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT
+                )
+            )
+
+            val domainLabel = android.widget.TextView(context)
+            domainLabel.text = org.telegram.messenger.LocaleController.getString("wsBridgeCustomDomain", org.telegram.messenger.R.string.wsBridgeCustomDomain)
+            domainLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
+            domainLabel.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteGrayText6))
+            domainLabel.setPadding(0, org.telegram.messenger.AndroidUtilities.dp(12f), 0, org.telegram.messenger.AndroidUtilities.dp(4f))
+            layout.addView(
+                domainLabel,
+                org.telegram.ui.Components.LayoutHelper.createLinear(
+                    org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
+                    org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT
+                )
+            )
+            val domainField = org.telegram.ui.Components.EditTextBoldCursor(context)
+            domainField.hint = ""
+            domainField.setText(customDomain())
+            domainField.setSingleLine(true)
+            domainField.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            layout.addView(
+                domainField,
+                org.telegram.ui.Components.LayoutHelper.createLinear(
+                    org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
+                    org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT
+                )
+            )
+
+            val ipLabel = android.widget.TextView(context)
+            ipLabel.text = org.telegram.messenger.LocaleController.getString("wsBridgeFixedIpRange", org.telegram.messenger.R.string.wsBridgeFixedIpRange)
+            ipLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
+            ipLabel.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteGrayText6))
+            ipLabel.setPadding(0, org.telegram.messenger.AndroidUtilities.dp(12f), 0, org.telegram.messenger.AndroidUtilities.dp(4f))
+            layout.addView(
+                ipLabel,
+                org.telegram.ui.Components.LayoutHelper.createLinear(
+                    org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
+                    org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT
+                )
+            )
+            val ipField = org.telegram.ui.Components.EditTextBoldCursor(context)
+            ipField.hint = "172.67.201.55"
+            ipField.setText(fixedIpRange())
+            ipField.setSingleLine(true)
+            ipField.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            layout.addView(
+                ipField,
+                org.telegram.ui.Components.LayoutHelper.createLinear(
+                    org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
+                    org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT
+                )
+            )
+
+            val builder = org.telegram.ui.ActionBar.AlertDialog.Builder(context)
+            builder.setTitle(org.telegram.messenger.LocaleController.getString("wsBridgeOptions", org.telegram.messenger.R.string.wsBridgeOptions))
+            builder.setView(layout)
+            builder.setPositiveButton(
+                org.telegram.messenger.LocaleController.getString("Save", org.telegram.messenger.R.string.Save)
+            ) { _, _ ->
+                try {
+                    NekoConfig.wsBridgeCfEnabled.setConfigBool(cfCell.isChecked)
+                    NekoConfig.wsBridgeCustomDomain.setConfigString(domainField.text.toString().trim())
+                    NekoConfig.wsBridgeFixedIpRange.setConfigString(ipField.text.toString().trim())
+                    restartIfRunning(context)
+                } catch (e: Throwable) {
+                    Log.w(TAG, "showOptionsDialog save failed", e)
+                }
+            }
+            builder.setNegativeButton(
+                org.telegram.messenger.LocaleController.getString("Cancel", org.telegram.messenger.R.string.Cancel),
+                null
+            )
+            builder.create().show()
+        } catch (e: Throwable) {
+            Log.w(TAG, "showOptionsDialog failed", e)
+        }
+    }
+
+    /**
      * Called on app start (ApplicationLoader.postInitApplication) and on boot.
      * If the toggle is on but the bridge is not running, start the service.
      * Never throws.

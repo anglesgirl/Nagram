@@ -2646,7 +2646,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 wsBridgeOptionsRow.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
                 wsBridgeOptionsRow.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
                 wsBridgeOptionsRow.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8), 0, 0);
-                wsBridgeOptionsRow.setOnClickListener(v -> showWsBridgeOptionsDialog());
+                wsBridgeOptionsRow.setOnClickListener(v -> {
+                    if (getParentActivity() != null) {
+                        TgWsBridge.showOptionsDialog(getParentActivity());
+                    }
+                });
                 addView(wsBridgeOptionsRow, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 16, 0, 0, 0));
             }
 
@@ -2734,58 +2738,6 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             }
 
             loadCountries();
-        }
-
-        private void showWsBridgeOptionsDialog() {
-            if (getParentActivity() == null) {
-                return;
-            }
-            Context context = getParentActivity();
-            LinearLayout layout = new LinearLayout(context);
-            layout.setOrientation(LinearLayout.VERTICAL);
-            layout.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), 0);
-
-            CheckBoxCell cfCell = new CheckBoxCell(context, 2);
-            cfCell.setText(getString("wsBridgeCfEnabled", R.string.wsBridgeCfEnabled), "", NekoConfig.wsBridgeCfEnabled.Bool(), false);
-            layout.addView(cfCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-            TextView domainLabel = new TextView(context);
-            domainLabel.setText(getString("wsBridgeCustomDomain", R.string.wsBridgeCustomDomain));
-            domainLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            domainLabel.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText6));
-            domainLabel.setPadding(0, AndroidUtilities.dp(12), 0, AndroidUtilities.dp(4));
-            layout.addView(domainLabel, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            EditTextBoldCursor domainField = new EditTextBoldCursor(context);
-            domainField.setHint("");
-            domainField.setText(NekoConfig.wsBridgeCustomDomain.String());
-            domainField.setSingleLine(true);
-            domainField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            layout.addView(domainField, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-            TextView ipLabel = new TextView(context);
-            ipLabel.setText(getString("wsBridgeFixedIpRange", R.string.wsBridgeFixedIpRange));
-            ipLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            ipLabel.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText6));
-            ipLabel.setPadding(0, AndroidUtilities.dp(12), 0, AndroidUtilities.dp(4));
-            layout.addView(ipLabel, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            EditTextBoldCursor ipField = new EditTextBoldCursor(context);
-            ipField.setHint("172.67.201.55");
-            ipField.setText(NekoConfig.wsBridgeFixedIpRange.String());
-            ipField.setSingleLine(true);
-            ipField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            layout.addView(ipField, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-            AlertDialog.Builder builder = new AlertDialog.Builder(context);
-            builder.setTitle(getString("wsBridgeOptions", R.string.wsBridgeOptions));
-            builder.setView(layout);
-            builder.setPositiveButton(getString("Save", R.string.Save), (dialog, which) -> {
-                NekoConfig.wsBridgeCfEnabled.setConfigBool(cfCell.isChecked());
-                NekoConfig.wsBridgeCustomDomain.setConfigString(domainField.getText().toString().trim());
-                NekoConfig.wsBridgeFixedIpRange.setConfigString(ipField.getText().toString().trim());
-                TgWsBridge.restartIfRunning(getParentActivity());
-            });
-            builder.setNegativeButton(getString("Cancel", R.string.Cancel), null);
-            showDialog(builder.create());
         }
 
         private void loadCountries() {

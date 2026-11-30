@@ -76,8 +76,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.utils.AlertUtil;
 import tw.nekomimi.nekogram.utils.ProxyUtil;
+import tw.nekomimi.nekogram.utils.TgWsBridge;
 
 public class ProxyListActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     private final static boolean IS_PROXY_ROTATION_AVAILABLE = true;
@@ -107,6 +109,11 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     private int rotationTimeoutRow;
     private int rotationTimeoutInfoRow;
     private int deleteAllRow;
+    // Built-in WS bridge section, at the top of the proxy screen (the side
+    // menu "Proxy" entry opens this screen, like the official client).
+    private int wsBridgeRow;
+    private int wsBridgeOptionsRow;
+    private int wsBridgeShadowRow;
 
     private ItemTouchHelper itemTouchHelper;
     private NumberTextView selectedCountTextView;
@@ -494,7 +501,16 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
         listView.setAdapter(listAdapter);
         listView.setOnItemClickListener((view, position) -> {
-            if (position == useProxyRow) {
+            if (position == wsBridgeRow) {
+                boolean enabled = NekoConfig.wsBridgeEnabled.toggleConfigBool();
+                TextCheckCell textCheckCell = (TextCheckCell) view;
+                textCheckCell.setChecked(enabled);
+                TgWsBridge.setEnabled(getParentActivity(), enabled);
+            } else if (position == wsBridgeOptionsRow) {
+                if (getParentActivity() != null) {
+                    TgWsBridge.showOptionsDialog(getParentActivity());
+                }
+            } else if (position == useProxyRow) {
                 if (SharedConfig.currentProxy == null) {
                     if (!proxyList.isEmpty()) {
                         SharedConfig.currentProxy = proxyList.get(0);
@@ -696,6 +712,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
 
     private void updateRows(boolean notify) {
         rowCount = 0;
+        wsBridgeRow = rowCount++;
+        wsBridgeOptionsRow = rowCount++;
+        wsBridgeShadowRow = rowCount++;
         useProxyRow = rowCount++;
         if (useProxySettings && SharedConfig.currentProxy != null && SharedConfig.proxyList.size() > 1 && IS_PROXY_ROTATION_AVAILABLE) {
             rotationRow = rowCount++;
@@ -952,6 +971,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     } else if (position == deleteAllRow) {
                         textCell.setTextColor(Theme.getColor(Theme.key_text_RedRegular));
                         textCell.setText(getString(R.string.DeleteAllProxies), false);
+                    } else if (position == wsBridgeOptionsRow) {
+                        textCell.setText(getString("wsBridgeOptions", R.string.wsBridgeOptions), false);
                     }
                     break;
                 }
@@ -968,6 +989,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                         checkCell.setTextAndCheck(getString(R.string.UseProxySettings), useProxySettings, rotationRow != -1);
                     } else if (position == rotationRow) {
                         checkCell.setTextAndCheck(getString(R.string.UseProxyRotation), SharedConfig.proxyRotationEnabled, true);
+                    } else if (position == wsBridgeRow) {
+                        checkCell.setTextAndCheck(getString("wsBridgeEnabled", R.string.wsBridgeEnabled), NekoConfig.wsBridgeEnabled.Bool(), true);
                     }
                     break;
                 }
@@ -1039,6 +1062,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     checkCell.setChecked(useProxySettings);
                 } else if (position == rotationRow) {
                     checkCell.setChecked(SharedConfig.proxyRotationEnabled);
+                } else if (position == wsBridgeRow) {
+                    checkCell.setChecked(NekoConfig.wsBridgeEnabled.Bool());
                 }
             }
         }
@@ -1046,7 +1071,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
+            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == deleteAllRow || position == wsBridgeRow || position == wsBridgeOptionsRow || position >= proxyStartRow && position < proxyEndRow;
         }
 
         @Override
@@ -1106,6 +1131,12 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 return -10;
             } else if (position == rotationTimeoutInfoRow) {
                 return -11;
+            } else if (position == wsBridgeRow) {
+                return -12;
+            } else if (position == wsBridgeOptionsRow) {
+                return -13;
+            } else if (position == wsBridgeShadowRow) {
+                return -14;
             } else if (position >= proxyStartRow && position < proxyEndRow) {
                 return proxyList.get(position - proxyStartRow).hashCode();
             } else {
@@ -1115,11 +1146,11 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
 
         @Override
         public int getItemViewType(int position) {
-            if (position == useProxyShadowRow || position == proxyShadowRow) {
+            if (position == useProxyShadowRow || position == proxyShadowRow || position == wsBridgeShadowRow) {
                 return VIEW_TYPE_SHADOW;
-            } else if (position == proxyAddRow || position == deleteAllRow) {
+            } else if (position == proxyAddRow || position == deleteAllRow || position == wsBridgeOptionsRow) {
                 return VIEW_TYPE_TEXT_SETTING;
-            } else if (position == useProxyRow || position == rotationRow) {
+            } else if (position == useProxyRow || position == rotationRow || position == wsBridgeRow) {
                 return VIEW_TYPE_TEXT_CHECK;
             } else if (position == connectionsHeaderRow) {
                 return VIEW_TYPE_HEADER;
