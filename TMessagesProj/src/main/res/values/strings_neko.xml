@@ -127,6 +127,7 @@
     <string name="wsBridgeCustomDomainAbout">Optional. When set, the bridge connects through this domain instead of the built-in pool. Leave empty to use the built-in domains.</string>
     <string name="wsBridgeFixedIpRange">Fixed IP range</string>
     <string name="wsBridgeFixedIpRangeAbout">Optional. Example: 172.67.201.55 or 104.16.0.1-104.20.255.255. Multiple ranges separated by commas. When set, the bridge skips DoH and tries these IPs in order. Leave empty to resolve via DoH.</string>
+    <string name="wsBridgeOptions">WS bridge options</string>
     <string name="wsBridgeChannelName">WS bridge</string>
     <string name="wsBridgeChannelDesc">Shows the built-in WS bridge status</string>
     <string name="wsBridgeNotificationTitle">WS bridge</string>
