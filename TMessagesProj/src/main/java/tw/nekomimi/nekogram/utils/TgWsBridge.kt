@@ -309,6 +309,10 @@ object TgWsBridge {
                 org.telegram.messenger.LocaleController.getString("wsBridgeCfEnabled", org.telegram.messenger.R.string.wsBridgeCfEnabled),
                 "", isCfEnabled(), false
             )
+            // CheckBoxCell does not toggle itself: without a click listener
+            // tapping it does nothing (the toggle lives in the parent).
+            val toggleCf = android.view.View.OnClickListener { cfCell.setChecked(!cfCell.isChecked, true) }
+            cfCell.setOnSectionsClickListener(toggleCf, toggleCf)
             layout.addView(
                 cfCell,
                 org.telegram.ui.Components.LayoutHelper.createLinear(
@@ -330,6 +334,8 @@ object TgWsBridge {
                 )
             )
             val domainField = org.telegram.ui.Components.EditTextBoldCursor(context)
+            domainField.setHintTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteHintText))
+            domainField.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlackText))
             domainField.hint = ""
             domainField.setText(customDomain())
             domainField.setSingleLine(true)
@@ -355,6 +361,8 @@ object TgWsBridge {
                 )
             )
             val ipField = org.telegram.ui.Components.EditTextBoldCursor(context)
+            ipField.setHintTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteHintText))
+            ipField.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlackText))
             ipField.hint = "172.67.201.55"
             ipField.setText(fixedIpRange())
             ipField.setSingleLine(true)
