@@ -52,7 +52,7 @@ class TgWsBridgeService : Service() {
         const val ACTION_STOP = "tw.nekomimi.nekogram.utils.TgWsBridgeService.STOP"
 
         private const val NOTIFICATION_ID = 102
-        private const val CHANNEL_ID = "tgws_bridge_channel"
+        private const val CHANNEL_ID = "tgws_bridge_channel_min"
         private const val TAG = "TgWsBridgeService"
 
         // WakeLock refresh interval (25 min, re-acquire before the 30-min timeout).
@@ -298,7 +298,7 @@ class TgWsBridgeService : Service() {
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 LocaleController.getString("wsBridgeChannelName"),
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_MIN
             ).apply {
                 description = LocaleController.getString("wsBridgeChannelDesc")
                 setShowBadge(false)
@@ -343,7 +343,7 @@ class TgWsBridgeService : Service() {
             .setSilent(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
             .setWhen(notificationStartedAtMs.takeIf { it > 0L } ?: System.currentTimeMillis())
             .setShowWhen(false)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
