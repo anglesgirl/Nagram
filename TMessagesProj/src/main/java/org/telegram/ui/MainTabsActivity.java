@@ -1098,17 +1098,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             }
         } else if (id == NotificationCenter.fileLoaded) {
             String path = (String) args[0];
-            if (SharedConfig.isAppUpdateAvailable()) {
+            if (SharedConfig.isAppUpdateAvailable() && SharedConfig.pendingAppUpdate.document != null) {
                 String name = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
-                if (name.equals(path) && updateLayout != null) {
+                if (name != null && name.equals(path) && updateLayout != null) {
                     updateLayout.updateAppUpdateViews(currentAccount, true);
                 }
             }
         } else if (id == NotificationCenter.fileLoadFailed) {
             String path = (String) args[0];
-            if (SharedConfig.isAppUpdateAvailable()) {
+            if (SharedConfig.isAppUpdateAvailable() && SharedConfig.pendingAppUpdate.document != null) {
                 String name = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
-                if (name.equals(path) && updateLayout != null) {
+                if (name != null && name.equals(path) && updateLayout != null) {
                     updateLayout.updateAppUpdateViews(currentAccount, true);
                 }
             }
