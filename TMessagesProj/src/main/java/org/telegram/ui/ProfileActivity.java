@@ -4867,7 +4867,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 });
 
                 o.add(R.drawable.msg_search, LocaleController.getString(R.string.CheckUpdate), () -> {
-                    Browser.openUrl(context, BuildVars.GITHUB_RELEASE_URL);
+                    Browser.openUrl(context, "tg://update");
                 });
 
                 String currentChannel = " - ";

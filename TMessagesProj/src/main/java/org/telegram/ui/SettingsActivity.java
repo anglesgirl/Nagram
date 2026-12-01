@@ -1530,7 +1530,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         });
 
         o.add(R.drawable.msg_search, LocaleController.getString(R.string.CheckUpdate), () -> {
-            Browser.openUrl(getContext(), BuildVars.GITHUB_RELEASE_URL);
+            Browser.openUrl(getContext(), "tg://update");
         });
 
         String currentChannel = " - ";
