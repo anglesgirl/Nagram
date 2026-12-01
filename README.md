@@ -5,9 +5,35 @@ Nagram is a third-party Telegram client based on [NekoX](https://web.archive.org
 - Official Site: <https://nagram.app>
 - Channel: <https://t.me/nagram_channel>
 - Assets: <https://t.me/nagram_assets>
-- Releases: <https://github.com/NextAlone/Nagram/releases>
+- Releases: <https://github.com/anglesgirl/Nagram/releases>
 - Issues: <https://github.com/NextAlone/Nagram/issues>
 - Issues (Telegram): <https://t.me/na_gram_reports/18>
+
+## GitHub Release update eligibility
+
+The app checks this fork's GitHub Releases. It only offers an update when the
+release notes explicitly declare an installable build, the declared package
+name exactly matches the installed app, and the declared version code is newer
+than the installed build (or the same code was published after that build).
+Diagnostic or real-device-prohibited notes override any positive installable
+statement. Draft releases are ignored, and the stable channel ignores
+prereleases. Choosing an update still opens the normal Android download and
+install confirmation; the app does not silently install an APK. Turning off
+automatic checks does not disable a user-triggered manual check.
+
+For an eligible release, include these explicit fields in the release notes:
+
+```text
+Package: xyz.nextalone.nagram.tgbridge
+Version code: 1259
+Installable: yes
+```
+
+The equivalent Chinese installability statement `可覆盖安装` is also accepted.
+Upload one APK for each supported ABI using names beginning with `Nagram-` and
+ending in `-arm64-v8a.apk` or `-armeabi-v7a.apk`; there must be exactly one
+matching asset for the device's preferred supported ABI. Assets must be hosted
+by this repository's GitHub Releases.
 
 ## Branding
 
