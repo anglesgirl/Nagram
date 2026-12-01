@@ -5,7 +5,7 @@ Nagram is a third-party Telegram client based on [NekoX](https://web.archive.org
 - Official Site: <https://nagram.app>
 - Channel: <https://t.me/nagram_channel>
 - Assets: <https://t.me/nagram_assets>
-- Releases: <https://github.com/NextAlone/Nagram/releases>
+- Releases: <https://github.com/anglesgirl/Nagram/releases>
 - Issues: <https://github.com/NextAlone/Nagram/issues>
 - Issues (Telegram): <https://t.me/na_gram_reports/18>
 
