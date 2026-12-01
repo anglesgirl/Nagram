@@ -603,6 +603,19 @@ public class SharedConfig {
                 passcodeSalt = new byte[0];
             }
             lastUpdateCheckTime = preferences.getLong("appUpdateCheckTime", System.currentTimeMillis());
+            if (!preferences.getBoolean("githubReleasesUpdateMigrationV1", false)) {
+                preferences.edit()
+                        .remove("appUpdate")
+                        .remove("appUpdateBuild")
+                        .remove("appUpdateBuildTimestamp")
+                        .putLong("appUpdateCheckTime", 0)
+                        .putBoolean("githubReleasesUpdateMigrationV1", true)
+                        .apply();
+                pendingAppUpdate = null;
+                pendingAppUpdateBuildVersion = 0;
+                pendingAppUpdateBuildTimestamp = 0;
+                lastUpdateCheckTime = 0;
+            }
             try {
                 String update = preferences.getString("appUpdate", null);
                 if (update != null) {
@@ -858,7 +871,7 @@ public class SharedConfig {
     }
 
     public static boolean isAppUpdateAvailable() {
-        if (pendingAppUpdate == null || pendingAppUpdate.document == null || !ApplicationLoader.isStandaloneBuild()) {
+        if (pendingAppUpdate == null || (pendingAppUpdate.document == null && TextUtils.isEmpty(pendingAppUpdate.url)) || !ApplicationLoader.isStandaloneBuild()) {
             return false;
         }
         int currentVersion;

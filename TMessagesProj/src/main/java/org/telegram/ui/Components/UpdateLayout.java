@@ -20,6 +20,7 @@ import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.IUpdateLayout;
 
@@ -42,17 +43,15 @@ public class UpdateLayout extends IUpdateLayout {
     }
 
     public void updateFileProgress(Object[] args) {
-        if (updateTextView == null || args == null) return;
-        if (SharedConfig.isAppUpdateAvailable()) {
-            String location = (String) args[0];
-            String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
-            if (fileName != null && fileName.equals(location)) {
-                Long loadedSize = (Long) args[1];
-                Long totalSize = (Long) args[2];
-                float loadProgress = loadedSize / (float) totalSize;
-                updateLayoutIcon.setProgress(loadProgress, true);
-                updateTextView.setText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) (loadProgress * 100)));
-            }
+        if (updateTextView == null || args == null || !SharedConfig.isAppUpdateAvailable() || SharedConfig.pendingAppUpdate.document == null) return;
+        String location = (String) args[0];
+        String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
+        if (fileName != null && fileName.equals(location)) {
+            Long loadedSize = (Long) args[1];
+            Long totalSize = (Long) args[2];
+            float loadProgress = loadedSize / (float) totalSize;
+            updateLayoutIcon.setProgress(loadProgress, true);
+            updateTextView.setText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) (loadProgress * 100)));
         }
     }
 
@@ -67,6 +66,12 @@ public class UpdateLayout extends IUpdateLayout {
         sideMenuContainer.addView(updateLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.LEFT | Gravity.BOTTOM));
         updateLayout.setOnClickListener(v -> {
             if (!SharedConfig.isAppUpdateAvailable()) {
+                return;
+            }
+            if (SharedConfig.pendingAppUpdate.document == null) {
+                if (SharedConfig.pendingAppUpdate.url != null) {
+                    Browser.openUrl(activity, SharedConfig.pendingAppUpdate.url);
+                }
                 return;
             }
             if (updateLayoutIcon.getIcon() == MediaActionDrawable.ICON_DOWNLOAD) {
@@ -127,27 +132,33 @@ public class UpdateLayout extends IUpdateLayout {
         if (SharedConfig.isAppUpdateAvailable()) {
             createUpdateUI(currentAccount);
 
-            String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
-            File path = FileLoader.getInstance(currentAccount).getPathToAttach(SharedConfig.pendingAppUpdate.document, true);
-            boolean showSize;
-            if (path.exists()) {
-                updateLayoutIcon.setIcon(MediaActionDrawable.ICON_UPDATE, true, animated);
-                setUpdateText(LocaleController.getString(R.string.AppUpdateNow), animated);
-                showSize = false;
+            if (SharedConfig.pendingAppUpdate.document == null) {
+                updateLayoutIcon.setIcon(MediaActionDrawable.ICON_DOWNLOAD, true, animated);
+                setUpdateText(LocaleController.getString(R.string.AppUpdate), animated);
+                updateSizeTextView.setText(null, animated);
             } else {
-                if (FileLoader.getInstance(currentAccount).isLoadingFile(fileName)) {
-                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_CANCEL, true, animated);
-                    updateLayoutIcon.setProgress(0, false);
-                    Float p = ImageLoader.getInstance().getFileProgress(fileName);
-                    setUpdateText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) ((p != null ? p : 0.0f) * 100)), animated);
+                String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
+                File path = FileLoader.getInstance(currentAccount).getPathToAttach(SharedConfig.pendingAppUpdate.document, true);
+                boolean showSize;
+                if (path.exists()) {
+                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_UPDATE, true, animated);
+                    setUpdateText(LocaleController.getString(R.string.AppUpdateNow), animated);
                     showSize = false;
                 } else {
-                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_DOWNLOAD, true, animated);
-                    setUpdateText(LocaleController.getString(R.string.AppUpdate), animated);
-                    showSize = true;
+                    if (FileLoader.getInstance(currentAccount).isLoadingFile(fileName)) {
+                        updateLayoutIcon.setIcon(MediaActionDrawable.ICON_CANCEL, true, animated);
+                        updateLayoutIcon.setProgress(0, false);
+                        Float p = ImageLoader.getInstance().getFileProgress(fileName);
+                        setUpdateText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) ((p != null ? p : 0.0f) * 100)), animated);
+                        showSize = false;
+                    } else {
+                        updateLayoutIcon.setIcon(MediaActionDrawable.ICON_DOWNLOAD, true, animated);
+                        setUpdateText(LocaleController.getString(R.string.AppUpdate), animated);
+                        showSize = true;
+                    }
                 }
+                updateSizeTextView.setText(showSize ? AndroidUtilities.formatFileSize(SharedConfig.pendingAppUpdate.document.size) : null, animated);
             }
-            updateSizeTextView.setText(showSize ? AndroidUtilities.formatFileSize(SharedConfig.pendingAppUpdate.document.size) : null, animated);
             if (updateLayout.getTag() != null) {
                 return;
             }
