@@ -212,8 +212,8 @@ public class UpdateHelper extends BaseRemoteHelper {
             if (asset == null) {
                 continue;
             }
-            String downloadUrl = asset.optString("browser_download_url", "");
-            if (!isTrustedAssetUrl(downloadUrl)) {
+            String downloadUrl = toMirroredAssetUrl(asset.optString("browser_download_url", ""));
+            if (TextUtils.isEmpty(downloadUrl)) {
                 continue;
             }
             if (best == null || versionCode > best.versionCode || versionCode == best.versionCode && publishedAt > best.publishedAt) {
@@ -326,11 +326,36 @@ public class UpdateHelper extends BaseRemoteHelper {
             URI uri = new URI(downloadUrl);
             return "https".equalsIgnoreCase(uri.getScheme())
                     && "github.com".equalsIgnoreCase(uri.getHost())
+                    && uri.getRawUserInfo() == null
                     && (uri.getPort() == -1 || uri.getPort() == 443)
                     && uri.getPath() != null
                     && uri.getPath().startsWith("/anglesgirl/Nagram/releases/download/");
         } catch (Exception ignored) {
             return false;
+        }
+    }
+
+    private String toMirroredAssetUrl(String downloadUrl) {
+        if (!isTrustedAssetUrl(downloadUrl)) {
+            return null;
+        }
+        try {
+            URI uri = new URI(downloadUrl);
+            StringBuilder rewritten = new StringBuilder(uri.getScheme())
+                    .append("://gh.anglesya.win");
+            if (uri.getPort() != -1) {
+                rewritten.append(':').append(uri.getPort());
+            }
+            rewritten.append(uri.getRawPath());
+            if (uri.getRawQuery() != null) {
+                rewritten.append('?').append(uri.getRawQuery());
+            }
+            if (uri.getRawFragment() != null) {
+                rewritten.append('#').append(uri.getRawFragment());
+            }
+            return rewritten.toString();
+        } catch (Exception ignored) {
+            return null;
         }
     }
 
