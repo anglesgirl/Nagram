@@ -14049,15 +14049,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 presentFragment(new ProxyListActivity());
             });
 
-            final SharedPreferences preferences = ApplicationLoader.applicationContext
-                    .getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
-
-            final String proxyAddress = preferences.getString("proxy_ip", "");
-            final boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false);
-            final boolean proxyVisible = proxyEnabled && !TextUtils.isEmpty(proxyAddress)
-                    || getMessagesController().blockedCountry && !SharedConfig.proxyList.isEmpty();
-
-            if (proxyVisible && NaConfig.INSTANCE.getCustomDialogsMenuProxy().Bool()) {
+            // na: always show the Proxy entry (like the official client) when the
+            // menu toggle is on. The old proxyVisible gate hid it for the bridge
+            // proxy: the bridge is added programmatically so "proxy_ip" is never
+            // written, and behind the bridge Telegram sees a Cloudflare IP so
+            // blockedCountry is false.
+            if (NaConfig.INSTANCE.getCustomDialogsMenuProxy().Bool()) {
                 io.addGap();
                 io.add(proxyMenuSubItem);
             }
