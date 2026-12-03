@@ -1,5 +1,6 @@
 package tw.nekomimi.nekogram.utils
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -52,6 +53,7 @@ class TgWsBridgeService : Service() {
     companion object {
         const val ACTION_START = "tw.nekomimi.nekogram.utils.TgWsBridgeService.START"
         const val ACTION_STOP = "tw.nekomimi.nekogram.utils.TgWsBridgeService.STOP"
+        const val ACTION_PROACTIVE_RESTART = "tw.nekomimi.nekogram.utils.TgWsBridgeService.PROACTIVE_RESTART"
 
         private const val NOTIFICATION_ID = 102
         private const val CHANNEL_ID = "tgws_bridge_channel_min"
@@ -113,6 +115,22 @@ class TgWsBridgeService : Service() {
         when (intent?.action) {
             ACTION_START -> startBridge()
             ACTION_STOP -> stopBridge()
+            ACTION_PROACTIVE_RESTART -> {
+                // AlarmManager fired at 5.5 h: restart before the 6 h limit.
+                // If the bridge is not running but the toggle is on, start it
+                // (covers the case where the service was killed and the alarm
+                // is the thing bringing it back).
+                if (!stopInProgress && TgWsBridge.isEnabled()) {
+                    if (TgWsBridge.isRunning.get()) {
+                        Log.i(TAG, "Proactive restart before 6 h dataSync limit (alarm)")
+                        stopBridge()
+                        scheduleRestart(RESTART_DELAY_MS, "proactive")
+                    } else {
+                        Log.i(TAG, "Proactive restart alarm: bridge not running, starting it")
+                        startBridge()
+                    }
+                }
+            }
             null -> {
                 // System restarted the service after a kill (START_REDELIVER_INTENT).
                 // Only resume if the toggle is still on.
@@ -219,16 +237,13 @@ class TgWsBridgeService : Service() {
         }
 
         // Proactive restart before the 6 h dataSync limit (see
-        // PROACTIVE_RESTART_MS). Only one such timer per service start.
-        proactiveRestartJob?.cancel()
-        proactiveRestartJob = serviceScope.launch {
-            delay(PROACTIVE_RESTART_MS)
-            if (!stopInProgress && TgWsBridge.isEnabled() && TgWsBridge.isRunning.get()) {
-                Log.i(TAG, "Proactive restart before 6 h dataSync limit")
-                stopBridge()
-                scheduleRestart(RESTART_DELAY_MS, "proactive")
-            }
-        }
+        // PROACTIVE_RESTART_MS). Uses AlarmManager, NOT a coroutine delay:
+        // a coroutine delay can be paused by Doze mode (the WakeLock refresh
+        // is itself a delay, so if it slips the WakeLock expires, the CPU
+        // sleeps, and the 5.5 h timer never fires before the 6 h limit).
+        // setAndAllowWhileIdle fires even in Doze (up to ~9 min late, fine
+        // against the 30 min margin). Cancelled in stopBridge().
+        scheduleProactiveRestartAlarm()
     }
 
     private fun stopBridge() {
@@ -248,6 +263,7 @@ class TgWsBridgeService : Service() {
         stopInProgress = true
         proactiveRestartJob?.cancel()
         proactiveRestartJob = null
+        cancelProactiveRestartAlarm()
         // Stop the native proxy on a background thread. Do NOT wait for it:
         // the service must relinquish foreground state immediately.
         Thread({
@@ -264,6 +280,39 @@ class TgWsBridgeService : Service() {
             LocaleController.getString("wsBridgeNotificationStopping")
         )
         releaseWakeLock()
+    }
+
+    private fun proactiveRestartPendingIntent(): PendingIntent {
+        val intent = Intent(this, TgWsBridgeService::class.java).apply {
+            action = ACTION_PROACTIVE_RESTART
+        }
+        return PendingIntent.getService(
+            this, 0, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun scheduleProactiveRestartAlarm() {
+        try {
+            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarmManager.cancel(proactiveRestartPendingIntent())
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                System.currentTimeMillis() + PROACTIVE_RESTART_MS,
+                proactiveRestartPendingIntent()
+            )
+        } catch (e: Throwable) {
+            Log.w(TAG, "schedule proactive restart alarm failed", e)
+        }
+    }
+
+    private fun cancelProactiveRestartAlarm() {
+        try {
+            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarmManager.cancel(proactiveRestartPendingIntent())
+        } catch (e: Throwable) {
+            Log.w(TAG, "cancel proactive restart alarm failed", e)
+        }
     }
 
     /** Restart the bridge after [delayMs], if the toggle is still on. */
