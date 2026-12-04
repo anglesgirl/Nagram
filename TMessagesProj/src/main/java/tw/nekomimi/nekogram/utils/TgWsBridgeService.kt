@@ -51,6 +51,7 @@ class TgWsBridgeService : Service() {
     companion object {
         const val ACTION_START = "tw.nekomimi.nekogram.utils.TgWsBridgeService.START"
         const val ACTION_STOP = "tw.nekomimi.nekogram.utils.TgWsBridgeService.STOP"
+        const val ACTION_RESTART = "tw.nekomimi.nekogram.utils.TgWsBridgeService.RESTART"
 
         private const val NOTIFICATION_ID = 102
         private const val CHANNEL_ID = "tgws_bridge_channel_min"
@@ -95,6 +96,28 @@ class TgWsBridgeService : Service() {
                 Log.w(TAG, "stop failed", e)
             }
         }
+
+        /**
+         * Restart the bridge: stop, then start again after RESTART_DELAY_MS.
+         * The delay matters: stopping tears the native core down on a
+         * background thread, so an immediate start is dropped by
+         * startBridge ("already running") and the bridge never comes back
+         * (settings-save disconnect bug, 2026-12-04). Same pattern as the
+         * onTimeout path.
+         */
+        fun restart(context: Context) {
+            if (!TgWsBridge.isRunning.get()) {
+                return
+            }
+            val intent = Intent(context, TgWsBridgeService::class.java).apply {
+                action = ACTION_RESTART
+            }
+            try {
+                context.startService(intent)
+            } catch (e: Throwable) {
+                Log.w(TAG, "restart failed", e)
+            }
+        }
     }
 
     override fun onCreate() {
@@ -106,6 +129,10 @@ class TgWsBridgeService : Service() {
         when (intent?.action) {
             ACTION_START -> startBridge()
             ACTION_STOP -> stopBridge()
+            ACTION_RESTART -> {
+                stopBridge()
+                scheduleRestart(RESTART_DELAY_MS, "settings")
+            }
             null -> {
                 // System restarted the service after a kill (START_REDELIVER_INTENT).
                 // Only resume if the toggle is still on.

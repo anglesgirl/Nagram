@@ -274,13 +274,19 @@ object TgWsBridge {
      * Called when a bridge option (CF toggle, custom domain, fixed IP range)
      * changes. If the bridge is running, restart it so the native core
      * picks the new values up; if it is off, nothing to do.
+     *
+     * The restart is stop-then-start-after-a-delay: stopping tears the
+     * native core down on a background thread, so an immediate start is
+     * dropped by startBridge ("already running") and the bridge never
+     * comes back (settings-save disconnect bug, 2026-12-04). The delay
+     * lets the old instance die and isRunning clear first (same pattern
+     * as the service's onTimeout path).
      */
     @JvmStatic
     fun restartIfRunning(context: Context) {
         try {
             if (isEnabled() && isRunning.get()) {
-                TgWsBridgeService.stop(context)
-                TgWsBridgeService.start(context)
+                TgWsBridgeService.restart(context)
             }
         } catch (e: Throwable) {
             Log.w(TAG, "restartIfRunning failed", e)
