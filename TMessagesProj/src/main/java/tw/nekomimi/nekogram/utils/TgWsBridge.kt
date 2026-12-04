@@ -274,13 +274,19 @@ object TgWsBridge {
      * Called when a bridge option (CF toggle, custom domain, fixed IP range)
      * changes. If the bridge is running, restart it so the native core
      * picks the new values up; if it is off, nothing to do.
+     *
+     * The restart is stop-then-start-after-a-delay: stopping tears the
+     * native core down on a background thread, so an immediate start is
+     * dropped by startBridge ("already running") and the bridge never
+     * comes back (settings-save disconnect bug, 2026-12-04). The delay
+     * lets the old instance die and isRunning clear first (same pattern
+     * as the service's onTimeout path).
      */
     @JvmStatic
     fun restartIfRunning(context: Context) {
         try {
             if (isEnabled() && isRunning.get()) {
-                TgWsBridgeService.stop(context)
-                TgWsBridgeService.start(context)
+                TgWsBridgeService.restart(context)
             }
         } catch (e: Throwable) {
             Log.w(TAG, "restartIfRunning failed", e)
@@ -354,6 +360,23 @@ object TgWsBridge {
             )
             layout.addView(
                 domainField,
+                org.telegram.ui.Components.LayoutHelper.createLinear(
+                    org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
+                    org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT
+                )
+            )
+
+            // 自定义域名说明：点一下打开博客上的中文教程（11-30 已发）。
+            val domainHelp = android.widget.TextView(context)
+            domainHelp.text = "什么是自定义域名？查看教程"
+            domainHelp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
+            domainHelp.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlueText))
+            domainHelp.setPadding(0, org.telegram.messenger.AndroidUtilities.dp(6f), 0, 0)
+            domainHelp.setOnClickListener {
+                org.telegram.messenger.browser.Browser.openUrl(context, "https://blog.anglesya.win/post/telegram-cloudflare-proxy-zidingyi-yuming-73ue20qr")
+            }
+            layout.addView(
+                domainHelp,
                 org.telegram.ui.Components.LayoutHelper.createLinear(
                     org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
                     org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT
