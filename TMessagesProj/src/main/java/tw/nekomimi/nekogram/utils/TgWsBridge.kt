@@ -366,6 +366,23 @@ object TgWsBridge {
                 )
             )
 
+            // 自定义域名说明：点一下打开博客上的中文教程（11-30 已发）。
+            val domainHelp = android.widget.TextView(context)
+            domainHelp.text = "什么是自定义域名？查看教程"
+            domainHelp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
+            domainHelp.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlueText))
+            domainHelp.setPadding(0, org.telegram.messenger.AndroidUtilities.dp(6f), 0, 0)
+            domainHelp.setOnClickListener {
+                org.telegram.messenger.browser.Browser.openUrl(context, "https://blog.anglesya.win/post/telegram-cloudflare-proxy-zidingyi-yuming-73ue20qr")
+            }
+            layout.addView(
+                domainHelp,
+                org.telegram.ui.Components.LayoutHelper.createLinear(
+                    org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
+                    org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT
+                )
+            )
+
             val ipLabel = android.widget.TextView(context)
             ipLabel.text = org.telegram.messenger.LocaleController.getString("wsBridgeFixedIpRange", org.telegram.messenger.R.string.wsBridgeFixedIpRange)
             ipLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
