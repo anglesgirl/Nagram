@@ -344,9 +344,11 @@ dependencies {
 
     compileOnly 'org.checkerframework:checker-qual:2.5.2'
     compileOnly 'org.checkerframework:checker-compat-qual:2.5.0'
-    implementation "com.google.firebase:firebase-messaging:$fcmVersion"
-    implementation "com.google.firebase:firebase-crashlytics:$crashlyticsVersion"
-    implementation "com.google.firebase:firebase-analytics:21.5.0"
+    // Fork: Firebase Analytics (test, commit b0bfe852). messaging/crashlytics
+    // come from upstream's BOM-managed lines below; version dropped here so
+    // the BoM (34.19.0) manages it — upstream 13.2.2 removed $fcmVersion /
+    // $crashlyticsVersion, keeping them broke the build.
+    implementation 'com.google.firebase:firebase-analytics'
     // CrashX 7.0.1 is vendored locally (libs/crashx-7.0.1.aar): the Maven
     // artifact declares minCompileSdk=37 but the project compiles against
     // 36, and the library only uses old Android APIs (verified by
