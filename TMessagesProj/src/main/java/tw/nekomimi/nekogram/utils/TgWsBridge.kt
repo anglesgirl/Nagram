@@ -41,8 +41,17 @@ object TgWsBridge {
     const val BRIDGE_HOST = "127.0.0.1"
     const val BRIDGE_PORT = 1443
 
-    /** WebSocket connection pool size (Rust clamps 2..16). */
+    /** WebSocket connection pool size default (Rust clamps 2..16). */
     const val POOL_SIZE = 4
+
+    /** 多线程/连接池大小，用户可选 2/4/8/16（俄罗斯版同款选项）。 */
+    fun poolSize(): Int {
+        return try {
+            NekoConfig.wsBridgePoolSize.Int().coerceIn(2, 16)
+        } catch (e: Throwable) {
+            POOL_SIZE
+        }
+    }
 
     private const val PREFS_NAME = "tgwsbridge"
     private const val KEY_SECRET = "secret"
@@ -167,7 +176,7 @@ object TgWsBridge {
     fun startNative(context: Context): Int {
         val secret = getOrCreateSecret(context)
         return try {
-            lib().SetPoolSize(POOL_SIZE)
+            lib().SetPoolSize(poolSize())
             lib().SetCfProxyCacheDir(context.cacheDir.absolutePath)
             // CF on/off + custom domain (empty = built-in pool), then the
             // fixed IP range (empty = DoH). Both take effect for new
@@ -274,13 +283,19 @@ object TgWsBridge {
      * Called when a bridge option (CF toggle, custom domain, fixed IP range)
      * changes. If the bridge is running, restart it so the native core
      * picks the new values up; if it is off, nothing to do.
+     *
+     * The restart is stop-then-start-after-a-delay: stopping tears the
+     * native core down on a background thread, so an immediate start is
+     * dropped by startBridge ("already running") and the bridge never
+     * comes back (settings-save disconnect bug, 2026-12-04). The delay
+     * lets the old instance die and isRunning clear first (same pattern
+     * as the service's onTimeout path).
      */
     @JvmStatic
     fun restartIfRunning(context: Context) {
         try {
             if (isEnabled() && isRunning.get()) {
-                TgWsBridgeService.stop(context)
-                TgWsBridgeService.start(context)
+                TgWsBridgeService.restart(context)
             }
         } catch (e: Throwable) {
             Log.w(TAG, "restartIfRunning failed", e)
@@ -360,6 +375,23 @@ object TgWsBridge {
                 )
             )
 
+            // 自定义域名说明：点一下打开博客上的中文教程（11-30 已发）。
+            val domainHelp = android.widget.TextView(context)
+            domainHelp.text = "什么是自定义域名？查看教程"
+            domainHelp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
+            domainHelp.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlueText))
+            domainHelp.setPadding(0, org.telegram.messenger.AndroidUtilities.dp(6f), 0, 0)
+            domainHelp.setOnClickListener {
+                org.telegram.messenger.browser.Browser.openUrl(context, "https://blog.anglesya.win/post/telegram-cloudflare-proxy-zidingyi-yuming-73ue20qr")
+            }
+            layout.addView(
+                domainHelp,
+                org.telegram.ui.Components.LayoutHelper.createLinear(
+                    org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
+                    org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT
+                )
+            )
+
             val ipLabel = android.widget.TextView(context)
             ipLabel.text = org.telegram.messenger.LocaleController.getString("wsBridgeFixedIpRange", org.telegram.messenger.R.string.wsBridgeFixedIpRange)
             ipLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
@@ -398,6 +430,22 @@ object TgWsBridge {
                 )
             )
 
+            val poolLabel = android.widget.TextView(context)
+            poolLabel.text = "网桥多线程（连接池，越大越快越耗电）"
+            poolLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
+            poolLabel.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteGrayText6))
+            poolLabel.setPadding(0, org.telegram.messenger.AndroidUtilities.dp(12f), 0, org.telegram.messenger.AndroidUtilities.dp(4f))
+            layout.addView(poolLabel, org.telegram.ui.Components.LayoutHelper.createLinear(
+                org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
+                org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT))
+            val poolOptions = intArrayOf(2, 4, 8, 16)
+            val poolSpinner = android.widget.Spinner(context)
+            poolSpinner.adapter = android.widget.ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, poolOptions.map { it.toString() })
+            poolSpinner.setSelection(poolOptions.indexOf(poolSize()).coerceAtLeast(0))
+            layout.addView(poolSpinner, org.telegram.ui.Components.LayoutHelper.createLinear(
+                org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
+                org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT))
+
             val builder = org.telegram.ui.ActionBar.AlertDialog.Builder(context)
             builder.setTitle(org.telegram.messenger.LocaleController.getString("wsBridgeOptions", org.telegram.messenger.R.string.wsBridgeOptions))
             builder.setView(layout)
@@ -408,6 +456,7 @@ object TgWsBridge {
                     NekoConfig.wsBridgeCfEnabled.setConfigBool(cfCell.isChecked)
                     NekoConfig.wsBridgeCustomDomain.setConfigString(domainField.text.toString().trim())
                     NekoConfig.wsBridgeFixedIpRange.setConfigString(ipField.text.toString().trim())
+                    NekoConfig.wsBridgePoolSize.setConfigInt(poolOptions[poolSpinner.selectedItemPosition])
                     restartIfRunning(context)
                 } catch (e: Throwable) {
                     Log.w(TAG, "showOptionsDialog save failed", e)

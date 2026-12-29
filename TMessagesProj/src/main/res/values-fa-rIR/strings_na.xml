@@ -41,14 +41,24 @@
     <string name="ShowPremiumAvatarAnimation">Show Premium Avatar Animation</string>
     <string name="AlwaysSaveChatOffset">AlwaysSaveChatOffset</string>
     <string name="AutoReplaceRepeat">Auto Replace Repeat to Repeat As Copy</string>
-    <string name="AppIconGoogle">Google</string>
-    <string name="AppIconColorful">Colorful</string>
-    <string name="AppIconDarkGreen">Dark Green</string>
-    <string name="AppIconNeon">Neon</string>
+    <string name="AppIconGoogle">Colorful</string>
+    <string name="AppIconColorful">Vivid</string>
     <string name="AppIconNiello">Niello</string>
     <string name="AppIconBlue">Blue</string>
     <string name="AppIconDarkBlue">Dark Blue</string>
     <string name="AppIconBlurBlue">Blur Blue</string>
+    <string name="AppIconOutline">Outline</string>
+    <string name="AppIconBlockGoogle">Block Colorful</string>
+    <string name="AppIconGlassDefault">Glass Default</string>
+    <string name="AppIconGlassGoogle">Glass Colorful</string>
+    <string name="AppIconGlassDarkGreen">Glass Dark Green</string>
+    <string name="AppIconGlassNiello">Glass Niello</string>
+    <string name="AppIconGlassBlue">Glass Blue</string>
+    <string name="AppIconGlassDarkBlue">Glass Dark Blue</string>
+    <string name="AppIconGlassBlurBlue">Glass Blur Blue</string>
+    <string name="AppIconBlack">Glass Dark</string>
+    <string name="AppIconBlockBlack">Glass Block Black</string>
+    <string name="AppIconBlockPurple">Glass Block Purple</string>
     <string name="AutoInsertGIFCaption">Auto insert caption before GIF send</string>
     <string name="DefaultMonoLanguage">Custom default code language</string>
     <string name="DisableGlobalSearch">Disable Global Search</string>
@@ -104,7 +114,7 @@
     <string name="DisableSendReadStories">Disable Send Read Stories</string>
     <string name="HideFilterMuteAll">Hide filter mute all</string>
     <string name="UseLocalQuoteColor">Use local quote color</string>
-    <string name="ShowSquareAvatar">Show square avatar</string>
+    <string name="AvatarCorners">Avatar corners</string>
     <string name="DisableProfileAvatarBlur">غیرفعال‌سازی تاری آواتار پروفایل</string>
     <string name="DisableCustomWallpaperUser">Disable user custom wallpaper</string>
     <string name="DisableCustomWallpaperChannel">Disable channel custom wallpaper</string>
@@ -131,7 +141,6 @@
     <string name="DisableClickCommandToSendHint">To prevent accidental touch</string>
     <string name="DisableDialogsFloatingButton">Disable Dialogs Floating Button</string>
     <string name="DisableFlagSecure">Disable Flag Secure</string>
-    <string name="CenterActionBarTitle">Center title in action bar</string>
     <string name="ShowQuickReplyInBotCommands">Show Quick Reply In Bot Commands</string>
     <string name="PushServiceType">Push Service Type</string>
     <string name="PushServiceTypeInApp">In App</string>
@@ -143,7 +152,6 @@
     <string name="SendMp4DocumentAsVideo">Send mp4 document as video</string>
     <string name="StickersChooseShortNameForStickerPack">Choose a short name for your pack.</string>
     <string name="StickersCopyStickerSet">Copy Sticker Set</string>
-    <string name="DisableChannelMuteButton">Disable channel mute button</string>
     <string name="DisablePreviewVideoSoundShortcut">Disable preview video sound shortcut</string>
     <string name="DisablePreviewVideoSoundShortcutNotice">Disable volume keys to enable preview video sound</string>
     <string name="DisableAutoWebLogin">Disable auto web login</string>
@@ -162,6 +170,8 @@
     <string name="RegexFiltersAddDescription">می‌توانید از سایت <![CDATA[<a href="https://regex101.com">regex101.com</a>]]> برای آزمایش کامل عبارت باقاعده خود استفاده کنید.
     همچنین می‌توانید از متن ساده استفاده کنید، اما فراموش نکنید که قلاب‌ها را escape کنید.</string>
     <string name="RegexFiltersAddError">خطای دستوری Regex</string>
+    <string name="RegexFiltersTooComplex">This expression is too slow and may freeze the app. Please use simple keywords, for example (advertisement|discount) instead of (?:(?:[\s\S]*?advertisement|discount))</string>
+    <string name="RegexFiltersTooComplexTimeout">This expression never finishes matching and would freeze the app. Please use simple keywords instead</string>
     <string name="ShowTimeHint">برای نمایش جزئیات روی زمان پیام کلیک کنید</string>
     <string name="SearchHashtagDefaultPageChannel">صفحه جستجوی پیش‌فرض هنگام لمس هشتگ در کانال</string>
     <string name="SearchHashtagDefaultPageChat">صفحه جستجوی پیش‌فرض هنگام لمس هشتگ در گفتگو</string>
@@ -223,8 +233,6 @@
     <string name="UseSystemAiService">استفاده از سرویس هوش مصنوعی سیستم</string>
     <string name="UseSystemAiServiceDesc">فقط از HyperOS و ColorOS پشتیبانی می‌کند</string>
     <string name="NavigationAnimationSpring">پویانمایی فنری ناوبری</string>
-    <string name="ForceEdgeToEdge">اجبار نمایش لبه‌به‌لبه</string>
-    <string name="ForceEdgeToEdgeDesc">ممکن است باعث بی‌نظمی در چیدمان صفحه، هم‌پوشانی محتوا و عدم کارکرد کلیک‌ها شود.</string>
     <string name="UseSystemPhotoPicker">سازگاری با انتخاب‌کننده عکس سیستم</string>
     <string name="UseSystemPhotoPickerDesc">در اندروید ۱۳ و بالاتر، برای فایل‌های پیوست گالری از انتخاب‌کننده عکس سیستم استفاده می‌شود بدون اینکه نیاز به دسترسی کامل به عکس‌ها و ویدیوها باشد.</string>
     <string name="TabStyle">سبک برگه</string>
@@ -411,4 +419,10 @@
     <string name="StickerShapeRounded">Rounded</string>
     <string name="StickerShapeRoundedMsg">Message</string>
     <string name="ActionBar">Action Bar</string>
+    <string name="UserRestrictedBy">Restricted by %1$s</string>
+    <string name="ChannelBottomButton">Channel bottom button</string>
+    <string name="HideChannelGiftButton">Hide channel gift button</string>
+    <string name="IgnoreBlockedReplies">Also hide replies to blocked users</string>
+    <string name="RemoveMessageTail">Remove message tail</string>
+    <string name="BackupThemeData">Backup theme data</string>
 </resources>

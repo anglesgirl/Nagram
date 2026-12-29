@@ -47,11 +47,11 @@ class TgWsBridgeService : Service() {
     @Volatile
     private var stopInProgress = false
     private var notificationStartedAtMs: Long = 0L
-    private var proactiveRestartJob: Job? = null
 
     companion object {
         const val ACTION_START = "tw.nekomimi.nekogram.utils.TgWsBridgeService.START"
         const val ACTION_STOP = "tw.nekomimi.nekogram.utils.TgWsBridgeService.STOP"
+        const val ACTION_RESTART = "tw.nekomimi.nekogram.utils.TgWsBridgeService.RESTART"
 
         private const val NOTIFICATION_ID = 102
         private const val CHANNEL_ID = "tgws_bridge_channel_min"
@@ -61,12 +61,6 @@ class TgWsBridgeService : Service() {
         private const val WAKELOCK_TIMEOUT_MS = 30L * 60 * 1000
         private const val WAKELOCK_REFRESH_MS = 25L * 60 * 1000
 
-        // Proactive restart before the 6 h dataSync limit: stop + restart at
-        // 5 h 30 m so onTimeout never fires in normal operation. (The 1426ba9b
-        // fix relied on onTimeout alone; on 2026-12-02 the bridge still
-        // crashed at 6 h on vc1259, because a stale stopInProgress flag could
-        // drop the stop and the 1 s restart could hit the dying instance.)
-        private const val PROACTIVE_RESTART_MS = 5L * 60 * 60 * 1000 + 30L * 60 * 1000
         // Delay before restarting after a stop: long enough for the old
         // service instance to be destroyed and stopNative to clear
         // isRunning, so the restart is not dropped by the dying instance.
@@ -102,6 +96,28 @@ class TgWsBridgeService : Service() {
                 Log.w(TAG, "stop failed", e)
             }
         }
+
+        /**
+         * Restart the bridge: stop, then start again after RESTART_DELAY_MS.
+         * The delay matters: stopping tears the native core down on a
+         * background thread, so an immediate start is dropped by
+         * startBridge ("already running") and the bridge never comes back
+         * (settings-save disconnect bug, 2026-12-04). Same pattern as the
+         * onTimeout path.
+         */
+        fun restart(context: Context) {
+            if (!TgWsBridge.isRunning.get()) {
+                return
+            }
+            val intent = Intent(context, TgWsBridgeService::class.java).apply {
+                action = ACTION_RESTART
+            }
+            try {
+                context.startService(intent)
+            } catch (e: Throwable) {
+                Log.w(TAG, "restart failed", e)
+            }
+        }
     }
 
     override fun onCreate() {
@@ -113,6 +129,10 @@ class TgWsBridgeService : Service() {
         when (intent?.action) {
             ACTION_START -> startBridge()
             ACTION_STOP -> stopBridge()
+            ACTION_RESTART -> {
+                stopBridge()
+                scheduleRestart(RESTART_DELAY_MS, "settings")
+            }
             null -> {
                 // System restarted the service after a kill (START_REDELIVER_INTENT).
                 // Only resume if the toggle is still on.
@@ -159,7 +179,7 @@ class TgWsBridgeService : Service() {
             startForeground(
                 NOTIFICATION_ID,
                 notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
             )
         } else {
             startForeground(NOTIFICATION_ID, notification)
@@ -218,17 +238,9 @@ class TgWsBridgeService : Service() {
             }
         }
 
-        // Proactive restart before the 6 h dataSync limit (see
-        // PROACTIVE_RESTART_MS). Only one such timer per service start.
-        proactiveRestartJob?.cancel()
-        proactiveRestartJob = serviceScope.launch {
-            delay(PROACTIVE_RESTART_MS)
-            if (!stopInProgress && TgWsBridge.isEnabled() && TgWsBridge.isRunning.get()) {
-                Log.i(TAG, "Proactive restart before 6 h dataSync limit")
-                stopBridge()
-                scheduleRestart(RESTART_DELAY_MS, "proactive")
-            }
-        }
+        // No proactive restart: this service is SPECIAL_USE (like the
+        // original tgwsproxy app), not dataSync, so Android 15+ does not
+        // impose the 6 h dataSync timeout on it. It can run indefinitely.
     }
 
     private fun stopBridge() {
@@ -246,8 +258,6 @@ class TgWsBridgeService : Service() {
         stopSelf()
         if (stopInProgress) return
         stopInProgress = true
-        proactiveRestartJob?.cancel()
-        proactiveRestartJob = null
         // Stop the native proxy on a background thread. Do NOT wait for it:
         // the service must relinquish foreground state immediately.
         Thread({
@@ -280,10 +290,9 @@ class TgWsBridgeService : Service() {
     }
 
     /**
-     * Android 15+ stops a dataSync foreground service after 6 h. Stop
-     * promptly (the crash above), then restart the bridge if the toggle is
-     * still on: a fresh start resets the 6-hour clock. The proactive restart
-     * at 5 h 30 m should normally fire first; this is the safety net.
+     * Safety net: Android 15+ stops a dataSync foreground service after 6 h.
+     * This service is SPECIAL_USE so the timeout should not fire, but if it
+     * ever does, stop promptly then restart if the toggle is still on.
      */
     override fun onTimeout(startId: Int) {
         Log.i(TAG, "FGS timeout (6 h dataSync limit), stopping and restarting bridge")
@@ -413,8 +422,6 @@ class TgWsBridgeService : Service() {
     }
 
     override fun onDestroy() {
-        proactiveRestartJob?.cancel()
-        proactiveRestartJob = null
         stopInProgress = false
         releaseWakeLock()
         if (TgWsBridge.isRunning.get()) {
