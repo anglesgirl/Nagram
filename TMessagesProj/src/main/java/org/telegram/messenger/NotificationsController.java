@@ -703,7 +703,7 @@ public class NotificationsController extends BaseController implements Notificat
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.pushMessagesUpdated);
                 });
             }
-            if (old_unread_count != total_unread_count) {
+            if (old_unread_count != total_unread_count || !popupArrayToRemove.isEmpty()) {
                 if (!notifyCheck) {
                     delayedPushMessages.clear();
                     showOrUpdateNotification(notifyCheck);
@@ -1042,6 +1042,9 @@ public class NotificationsController extends BaseController implements Notificat
                     }
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.pushMessagesUpdated);
                 });
+                // 已读移除后必须刷新/取消系统通知，否则看完消息通知还留着
+                // (processDialogsUpdateRead 只在 unread 总数变化时才刷新，计数已归零时漏掉)
+                showOrUpdateNotification(false);
             }
         });
     }
